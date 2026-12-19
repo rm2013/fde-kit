@@ -1,0 +1,55 @@
+{
+  "responses": [
+    {
+      "findings": [
+        {
+          "id": "F-1",
+          "title": "Retention mismatch between security policy and vendor addendum",
+          "summary": "The security policy requires 7 years for audit evidence while the vendor addendum keeps audit logs for 3 years. If the vendor logs are part of the audit record, the shorter period conflicts with the policy.",
+          "severity": "high",
+          "confidence": 0.91,
+          "citations": [
+            {
+              "doc_id": "DOC-001",
+              "section": "2. Records retention",
+              "quote": "Audit evidence and security records are retained for 7 years after the end of the fiscal year."
+            },
+            {
+              "doc_id": "DOC-002",
+              "section": "Article 4 - Data handling",
+              "quote": "Vendor audit logs are retained for 3 years."
+            }
+          ]
+        },
+        {
+          "id": "F-2",
+          "title": "Board minutes reference an unrecorded retention change",
+          "summary": "The Board approved the addendum without a recorded discussion of the retention change, so the shorter vendor period has no documented approval.",
+          "severity": "medium",
+          "confidence": 0.62,
+          "citations": [
+            {
+              "doc_id": "DOC-003",
+              "section": "2. Vendor addendum",
+              "quote": "The Board approved the vendor addendum without recorded discussion of the retention change."
+            }
+          ]
+        },
+        {
+          "id": "F-3",
+          "title": "Vendor encryption requirement weakened",
+          "summary": "The addendum is said to make encryption at rest optional. This must be confirmed against the signed exhibit.",
+          "severity": "critical",
+          "confidence": 0.88,
+          "citations": [
+            {
+              "doc_id": "DOC-002",
+              "section": "Article 4 - Data handling",
+              "quote": "Encryption at rest is optional for the vendor."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

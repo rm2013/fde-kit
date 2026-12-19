@@ -1,0 +1,118 @@
+# FDE Kit
+
+**The modular bricks of forward-deployed engineering.**
+
+FDE Kit is a practice platform for building FDE applications by assembly
+instead of by fork: a long-context model gateway, context packet assembly,
+citation grounding, deterministic rule packs, a fail-closed HITL gate,
+golden-set evals, synthetic corpora, and the delivery kit - wired together by a
+manifest.
+
+The thesis it inherits from the practice apps it generalizes:
+
+> The model finds and cites. Python computes and gates. A human decides.
+
+## Why
+
+Eight practice applications shared most of their shape: a SubQ Savant client
+with an offline stand-in, a full-context packet builder, a chunked-RAG baseline,
+verbatim citation checks, a confidence-gated review queue, and a scorecard with
+recall / precision / grounding / tokens / cost. Each repo re-implemented them.
+FDE Kit makes them bricks and leaves the engagement with only what is actually
+custom: its corpus, prompt, rules, thresholds, roles, golden set and labels.
+
+## Quickstart
+
+```bash
+make install          # python3 -m venv .venv && pip install -e ".[dev]"
+make test             # 49 tests, no API key, no network
+make demo             # run engagements/example-audit and print the report
+make score            # golden-set scorecard for the same run
+make templates        # list the packaged FDE delivery templates
+```
+
+Everything runs offline by default. To use the real long-context endpoint, set
+`SUBQ_API_KEY` and switch `model.provider` to `savant` in the manifest.
+
+## Layout
+
+```
+fde-kit/
+├── src/fde_kit/
+│   ├── kernel/       contracts, models, registry, plugin loader, manifest
+│   ├── gateway/      Savant / OpenAI-compatible / offline model clients
+│   ├── context/      corpus ingest, RBAC, packet builder, budget, output contract
+│   ├── grounding/    normalized span verification
+│   ├── rules/        rule engine, generic rules, Decimal money
+│   ├── hitl/         review gate, review queue
+│   ├── evals/        golden sets, metrics, scorecard
+│   ├── synth/        seeded corpus generators
+│   ├── delivery/     exporters + FDE practice templates
+│   ├── app.py        manifest -> wired Application
+│   └── cli.py        run / eval / templates
+├── engagements/      one folder per FDE application (manifest + corpus + evals)
+├── domains/          vertical bricks shared across engagements (planned)
+├── docs/             architecture, brick catalog, manifest reference, roadmap
+└── tests/            one test file per brick + end-to-end
+```
+
+## The three tiers
+
+| Tier | Lives in | Changes per | Examples |
+| --- | --- | --- | --- |
+| **Core** | `src/fde_kit/` | never (versioned) | packet builder, grounder, HITL gate, scorecard |
+| **Domain** | `domains/` | per vertical | FHIR/X12, GRC control maps, margin guardrails |
+| **Engagement** | `engagements/<name>/` | per customer | corpus, prompt, rule options, thresholds, golden set |
+
+The rule is mechanical: *two projects need it -> core; two customers in one
+vertical -> domain; otherwise engagement.*
+
+## An app is a manifest
+
+```yaml
+name: example-audit
+domain: grc
+request: Reconcile the corpus and report material contradictions.
+corpus: { source: directory, path: data/corpus }
+model: { provider: offline, fixture: fixtures/offline_audit.json }
+prompt: { template: prompts/audit.md }
+rules:
+  - ref: fde_kit.rules.builtin:CrossDocumentNumberRule
+    options: { label: retained, title: Retention }
+gate: { confidence_below: 0.8 }
+evals: { golden: evals/golden.json, metrics: [recall, precision, citation_grounding] }
+```
+
+`build_app("engagements/example-audit")` resolves the paths, loads the corpus,
+instantiates the bricks and returns a runnable `Application`. No fork, no
+settings module, no copy of the pipeline.
+
+## Bricks shipped in v0.1
+
+| Brick | Status |
+| --- | --- |
+| Kernel contracts, manifest, registry, plugin refs | done |
+| Model gateway: Savant, OpenAI-compatible, offline scripted | done |
+| Context: directory corpus, RBAC filter, full-context packet, budget | done |
+| Output contract: JSON findings, malformed output surfaced | done |
+| Grounding: normalized verbatim citation verifier | done |
+| Rules: engine with error capture, 2 generic rules, Decimal money | done |
+| HITL: fail-closed gate, review queue state machine | done |
+| Evals: golden set matcher, recall/precision/grounding/F1, scorecard | done |
+| Synth: retention corpus, scaled filler corpus | done |
+| Delivery: Markdown/JSON exporters, 4 FDE templates | done |
+| Web console, persistence, telemetry, auth, routing, MCP tools | next |
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - how the bricks compose and how failures behave
+- [`docs/BRICKS.md`](docs/BRICKS.md) - the catalog, with the practice precedent for each brick
+- [`docs/MANIFEST.md`](docs/MANIFEST.md) - every manifest field
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) - migration plan from the eight practice repos
+- [`engagements/example-audit/README.md`](engagements/example-audit/README.md) - the worked example
+
+## Standards
+
+See [`AGENTS.md`](AGENTS.md). In short: deterministic core, abstention over
+hallucination, citation grounding, offline mode first-class, fail-closed gates,
+and no engagement-specific code in the kernel.

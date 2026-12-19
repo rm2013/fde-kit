@@ -1,0 +1,57 @@
+# Roadmap
+
+## v0.1 - the kernel and the reference bricks (done)
+
+Runnable offline: manifest -> packet -> scripted model -> rules -> grounding ->
+gate -> run record -> scorecard -> export. 49 tests, ruff and mypy clean.
+
+## v0.2 - bring the first three engagements across
+
+The three audit consoles (`ciso-ai-readiness-vault`, `deal-to-production-auditor`,
+`grc-contradiction-auditor`) are the closest siblings and the highest duplication.
+
+| Source repo | Bricks it validates | Engagement-specific remainder |
+| --- | --- | --- |
+| `grc-contradiction-auditor` | packet builder, grounder, gate, eval runner, JSON contract | GRC corpus, controls, prompt, golden set |
+| `deal-to-production-auditor` | RBAC inheritance, margin rules, RAG baseline, impact gate | account vault, pricing rules, roles |
+| `ciso-ai-readiness-vault` | policy-as-code rules, red-team runner, remediation export | dossier, OWASP/ATLAS/NIST mappings |
+
+Deliverables: `context/rag.py` baseline, `grounding/policy.py` per-role
+downgrade, impact gate wired through the example, and three engagement folders
+with their corpora and golden sets.
+
+## v0.3 - the HITL workbench
+
+From `enterprise-fde-workflows` (`hitl_console/workflows.py`) plus
+`supplychain-contextmax` (`src/hitl.py`) and `fde-health-loop` (`hitl_app.py`):
+
+- `hitl/console.py`: adapter registry (`seed_cases`, `run`, `resolve`), server
+  and static UI, untouched when a workflow is added.
+- `hitl/queue.py` persistence adapters (JSON store with atomic writes/locks).
+- `console/`: shared findings + evidence + HITL + scorecard + trace views.
+
+## v0.4 - evals and ablation depth
+
+From `fde-health-loop` and `healthcare-subq-app`:
+
+- `evals/ablation.py`: arms, perturbations, repeats, agreement/kappa, PPV/FPR.
+- `evals/metrics.py`: evidence recall, citation validity, Brier, HITL
+  false-clear rate, ID precision/recall.
+- `synth/golden.py`: traps and decoys with expected ids.
+
+## v0.5 - vertical domain packs
+
+| Domain pack | Sources |
+| --- | --- |
+| `domains/healthcare` | `healthcare-subq-app` (FHIR, X12 278, C-CDA, resolvers), `fde-health-loop` (span policy, replay) |
+| `domains/ontology` | `asterism` (schema discovery, extraction, review, graph export) |
+| `domains/supplychain` | `supplychain-contextmax` (ops dataset, bounded agent tools, grounding) |
+| `domains/grc` | the three audit apps + `enterprise-fde-workflows` |
+
+## Standing principles for every release
+
+- No engagement-specific code in the kernel.
+- Every new brick ships with boundary tests and a manifest option.
+- Prompt or contract changes bump the engagement's prompt version and re-run
+  its golden set.
+- Offline mode keeps working for every engagement, forever.

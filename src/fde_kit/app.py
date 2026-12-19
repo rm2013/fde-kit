@@ -1,0 +1,226 @@
+"""Application assembler: manifest in, wired pipeline out.
+
+This is the only place that knows how bricks combine. Everything else is a
+brick behind a protocol, so an engagement changes the wiring by changing its
+manifest, never the kernel.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from fde_kit.context.contract import JsonFindingsContract
+from fde_kit.context.ingest import DirectoryCorpus
+from fde_kit.context.packet import FullContextPacketBuilder
+from fde_kit.context.prompts import DEFAULT_AUDIT_SYSTEM_PROMPT
+from fde_kit.context.rbac import filter_by_access
+from fde_kit.delivery.exports import EXPORTERS
+from fde_kit.evals.golden import EvalSample, GoldenSet
+from fde_kit.evals.metrics import METRICS, Metric, compute_metrics
+from fde_kit.evals.scorecard import Scorecard
+from fde_kit.gateway.offline import ScriptedClient
+from fde_kit.gateway.openai_compat import OpenAICompatibleClient
+from fde_kit.gateway.pricing import pricing_for
+from fde_kit.gateway.savant import savant_client
+from fde_kit.grounding.verifier import CitationVerifier
+from fde_kit.hitl.gate import ReviewGate
+from fde_kit.kernel.contracts import (
+    CorpusSource,
+    Exporter,
+    Gate,
+    Grounder,
+    ModelClient,
+    OutputContract,
+    PacketBuilder,
+)
+from fde_kit.kernel.manifest import Manifest, load_manifest
+from fde_kit.kernel.models import (
+    AccessLevel,
+    BuiltContext,
+    Completion,
+    GateDecision,
+    GateReason,
+    RunRecord,
+)
+from fde_kit.kernel.plugins import instantiate
+from fde_kit.rules.engine import RuleEngine
+
+
+@dataclass(frozen=True)
+class RunResult:
+    record: RunRecord
+    context: BuiltContext
+    completion: Completion
+
+
+@dataclass(frozen=True)
+class Application:
+    manifest: Manifest
+    corpus: CorpusSource
+    packet_builder: PacketBuilder
+    client: ModelClient
+    contract: OutputContract
+    rules: RuleEngine
+    grounder: Grounder
+    gate: Gate
+    metrics: dict[str, Metric]
+    exporters: dict[str, Exporter]
+
+    def audit(
+        self,
+        request: str | None = None,
+        *,
+        max_access: AccessLevel | None = None,
+        order: str = "prefix_first",
+    ) -> RunResult:
+        documents = self.corpus.load()
+        if max_access is not None:
+            documents = filter_by_access(documents, max_access)
+        if not documents:
+            raise ValueError(f"no documents are visible at access level {max_access}")
+
+        resolved_request = request or self.manifest.request
+        context = self.packet_builder.build(documents, resolved_request, order=order)
+        completion = self.client.complete(
+            context.messages, max_tokens=self.manifest.model.max_tokens
+        )
+
+        model_findings = self.contract.parse(completion.text)
+        rule_run = self.rules.run(documents, model_findings)
+        findings = [*model_findings, *rule_run.findings]
+        grounding = self.grounder.verify(findings, context.units)
+
+        gates: dict[str, GateDecision] = {}
+        for finding in findings:
+            decision = self.gate.route(finding, grounding=grounding)
+            if not rule_run.ok:
+                reasons = list(decision.reasons)
+                if GateReason.RULE_ERROR not in reasons:
+                    reasons.append(GateReason.RULE_ERROR)
+                decision = GateDecision(
+                    required=True,
+                    reasons=reasons,
+                    detail=", ".join(reason.value for reason in reasons),
+                )
+            gates[finding.id] = decision
+
+        record = RunRecord(
+            engagement=self.manifest.name,
+            request=resolved_request,
+            findings=findings,
+            gates=gates,
+            grounding=grounding,
+            usage=completion.usage,
+            rule_errors=rule_run.errors,
+            metadata={
+                "domain": self.manifest.domain,
+                "model": self.manifest.model.model or self.manifest.model.provider,
+                "order": order,
+                "stable_prefix_tokens": context.stable_prefix_tokens,
+            },
+        )
+        return RunResult(record=record, context=context, completion=completion)
+
+    def score(self, result: RunResult) -> Scorecard | None:
+        if self.manifest.evals is None:
+            return None
+        golden = GoldenSet.load(self.manifest.evals.golden)
+        sample = EvalSample(
+            case_id=golden.case_id,
+            findings=result.record.findings,
+            golden=golden,
+            grounding=result.record.grounding,
+            usage=result.record.usage,
+        )
+        notes: list[str] = []
+        if result.record.usage.simulated:
+            notes.append("Offline/scripted run: metrics are plumbing checks, not model evidence.")
+        if result.record.rule_errors:
+            notes.append(f"{len(result.record.rule_errors)} rule error(s): findings are gated.")
+        return Scorecard(
+            engagement=self.manifest.name,
+            metrics=compute_metrics(sample, self.manifest.evals.metrics),
+            notes=notes,
+        )
+
+    def export(self, result: RunResult, fmt: str) -> str:
+        try:
+            exporter = self.exporters[fmt]
+        except KeyError:
+            available = ", ".join(sorted(self.exporters)) or "none"
+            raise KeyError(f"unknown export format {fmt!r}; available: {available}") from None
+        return exporter.render(result.record)
+
+
+def _build_corpus(manifest: Manifest) -> CorpusSource:
+    if manifest.corpus.source != "directory":
+        raise ValueError(
+            f"unknown corpus source {manifest.corpus.source!r}; available: directory"
+        )
+    return DirectoryCorpus(
+        manifest.corpus.path,
+        default_access=manifest.corpus.default_access,
+        access_map=manifest.corpus.access_map,
+    )
+
+
+def _system_prompt(manifest: Manifest) -> str:
+    if manifest.prompt.template is not None:
+        return manifest.prompt.template.read_text(encoding="utf-8")
+    if manifest.prompt.system:
+        return manifest.prompt.system
+    return DEFAULT_AUDIT_SYSTEM_PROMPT
+
+
+def _build_client(manifest: Manifest) -> ModelClient:
+    spec = manifest.model
+    if spec.provider == "offline":
+        if spec.fixture is None:
+            raise ValueError("offline model requires 'model.fixture' with recorded responses")
+        return ScriptedClient.from_file(spec.fixture)
+    if spec.provider == "savant":
+        return savant_client(
+            model=spec.model,
+            base_url=spec.base_url,
+            api_key=os.getenv(spec.api_key_env) or None,
+            pricing=pricing_for(spec.pricing),
+        )
+    if spec.provider == "openai":
+        return OpenAICompatibleClient(
+            model=spec.model or "gpt-4o-mini",
+            base_url=spec.base_url,
+            api_key=os.getenv(spec.api_key_env) or None,
+            pricing=pricing_for(spec.pricing),
+        )
+    raise ValueError(
+        f"unknown model provider {spec.provider!r}; available: offline, savant, openai"
+    )
+
+
+def build_app(manifest: Manifest | str | Path) -> Application:
+    if not isinstance(manifest, Manifest):
+        manifest = load_manifest(manifest)
+
+    metrics: dict[str, Metric] = {}
+    if manifest.evals is not None:
+        metrics = {name: METRICS.get(name) for name in manifest.evals.metrics}
+
+    return Application(
+        manifest=manifest,
+        corpus=_build_corpus(manifest),
+        packet_builder=FullContextPacketBuilder(system_prompt=_system_prompt(manifest)),
+        client=_build_client(manifest),
+        contract=JsonFindingsContract(),
+        rules=RuleEngine([instantiate(spec.ref, spec.options) for spec in manifest.rules]),
+        grounder=CitationVerifier(),
+        gate=ReviewGate(
+            confidence_below=manifest.gate.confidence_below,
+            impact_at_least=manifest.gate.impact_at_least,
+            impact_field=manifest.gate.impact_field,
+            require_citations=manifest.gate.require_citations,
+        ),
+        metrics=metrics,
+        exporters={name: EXPORTERS.get(name) for name in manifest.exports.formats},
+    )

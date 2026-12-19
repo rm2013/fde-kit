@@ -1,0 +1,19 @@
+{
+  "case_id": "example-audit-v1",
+  "issues": [
+    {
+      "id": "G-1",
+      "title_keywords": ["retention"],
+      "required_docs": ["DOC-001"]
+    },
+    {
+      "id": "G-2",
+      "title_keywords": ["board"],
+      "required_docs": ["DOC-003"]
+    },
+    {
+      "id": "G-3",
+      "title_keywords": ["auto-approv"]
+    }
+  ]
+}

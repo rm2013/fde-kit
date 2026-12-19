@@ -1,0 +1,39 @@
+name: example-audit
+domain: grc
+description: >
+  A minimal engagement that exercises every brick offline: directory corpus,
+  scripted model, generic rule pack, citation grounding, HITL gate and a
+  golden-set scorecard.
+request: >
+  Reconcile the security policy, the vendor addendum and the board minutes.
+  Report material contradictions and unmitigated risks.
+corpus:
+  source: directory
+  path: data/corpus
+  default_access: internal
+  access_map:
+    02-vendor-addendum.md: confidential
+    03-board-minutes.md: restricted
+model:
+  provider: offline
+  fixture: fixtures/offline_audit.json
+prompt:
+  template: prompts/audit.md
+rules:
+  - ref: fde_kit.rules.builtin:CrossDocumentNumberRule
+    options:
+      label: retained
+      title: Retention
+  - ref: fde_kit.rules.builtin:ForbiddenPatternRule
+    options:
+      pattern: auto-approved
+      reason: Access requests must not be auto-approved.
+gate:
+  confidence_below: 0.8
+  require_citations: true
+evals:
+  golden: evals/golden.json
+  metrics: [recall, precision, citation_grounding, f1]
+exports:
+  formats: [markdown, json]
+ui: audit_console
