@@ -166,6 +166,26 @@ def test_per_role_policy_only_gates_load_bearing_failures() -> None:
     assert assessment["findings"][0]["status"] == "partial"
 
 
+def test_packet_strategy_comes_from_the_manifest() -> None:
+    manifest = load_manifest(ENGAGEMENT)
+    rag = manifest.model_copy(
+        update={"packet": manifest.packet.model_copy(update={"strategy": "rag"})}
+    )
+    app = build_app(rag)
+    result = app.audit()
+    assert "<excerpt" in result.context.messages[1]["content"]
+    assert result.context.stable_prefix_tokens == result.context.section_tokens["system"]
+
+
+def test_unknown_packet_strategy_is_rejected() -> None:
+    manifest = load_manifest(ENGAGEMENT)
+    bad = manifest.model_copy(
+        update={"packet": manifest.packet.model_copy(update={"strategy": "bogus"})}
+    )
+    with pytest.raises(ValueError, match="packet strategy"):
+        build_app(bad)
+
+
 def test_grounding_policy_is_a_validated_manifest_option() -> None:
     manifest = load_manifest(ENGAGEMENT)
     per_role = manifest.model_copy(

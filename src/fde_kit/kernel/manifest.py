@@ -23,14 +23,43 @@ class CorpusSpec(BaseModel):
     access_map: dict[str, AccessLevel] = Field(default_factory=dict)
 
 
+class PricingSpec(BaseModel):
+    """USD per million tokens. Quote rates as strings to keep exact decimals."""
+
+    input_per_million: Decimal = Decimal("0")
+    cached_input_per_million: Decimal = Decimal("0")
+    output_per_million: Decimal = Decimal("0")
+
+
 class ModelSpec(BaseModel):
     provider: str = "offline"
     model: str | None = None
     base_url: str | None = None
     api_key_env: str = "SUBQ_API_KEY"
     fixture: Path | None = None
-    pricing: str = "default"
+    pricing: PricingSpec = Field(default_factory=PricingSpec)
     max_tokens: int = 16000
+    timeout_seconds: float = 900.0
+    max_retries: int = 2
+
+
+class RagSpec(BaseModel):
+    top_k: int = 8
+    chunk_chars: int = 1800
+    overlap_chars: int = 200
+
+
+class PacketSpec(BaseModel):
+    strategy: str = "full"  # full | rag
+    order: str = "prefix_first"  # prefix_first | request_first
+    id_prefix: str = "DOC"
+    include_access: bool = True
+    rag: RagSpec = Field(default_factory=RagSpec)
+
+
+class ContractSpec(BaseModel):
+    strict: bool = False
+    max_findings: int = 50
 
 
 class PromptSpec(BaseModel):
@@ -73,6 +102,8 @@ class Manifest(BaseModel):
     corpus: CorpusSpec
     model: ModelSpec = Field(default_factory=ModelSpec)
     prompt: PromptSpec = Field(default_factory=PromptSpec)
+    packet: PacketSpec = Field(default_factory=PacketSpec)
+    contract: ContractSpec = Field(default_factory=ContractSpec)
     rules: list[RuleSpec] = Field(default_factory=list)
     gate: GateSpec = Field(default_factory=GateSpec)
     evals: EvalSpec | None = None

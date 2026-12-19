@@ -44,5 +44,3 @@ Return ONE JSON object and nothing else:
 }
 If there is nothing material, return {"findings": []}."""
 )
-
-DEFAULT_REQUEST = "Audit the corpus and report every material issue."

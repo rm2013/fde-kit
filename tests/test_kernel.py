@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
+from fde_kit.gateway.pricing import Pricing, priced_usage
+from fde_kit.kernel.manifest import ModelSpec
 from fde_kit.kernel.models import AccessLevel, Finding, GateDecision, Usage
 from fde_kit.kernel.plugins import instantiate, load_ref
 from fde_kit.kernel.registry import Registry
@@ -69,3 +73,25 @@ def test_gate_decision_serializes() -> None:
     payload = decision.model_dump()
     assert payload["required"] is True
     assert finding.confidence is None
+
+
+def test_pricing_is_configuration_and_uses_decimal() -> None:
+    pricing = Pricing(Decimal("0.40"), Decimal("0.04"), Decimal("1.20"))
+    usage = priced_usage(
+        input_tokens=1_000_000,
+        cached_tokens=2_000_000,
+        output_tokens=1_000_000,
+        latency_ms=12.3456,
+        pricing=pricing,
+    )
+    assert usage.cached_tokens == 1_000_000  # clamped to input tokens
+    assert usage.cost_usd == pytest.approx(1.24)
+    assert usage.latency_ms == 12.35
+
+
+def test_manifest_pricing_defaults_to_unpriced() -> None:
+    spec = ModelSpec()
+    assert spec.pricing.input_per_million == Decimal("0")
+    assert spec.pricing.cached_input_per_million == Decimal("0")
+    assert spec.pricing.output_per_million == Decimal("0")
+    assert Pricing().configured is False

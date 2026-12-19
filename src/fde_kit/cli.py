@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from dotenv import find_dotenv, load_dotenv
+
 from fde_kit.app import build_app
 from fde_kit.delivery.kit import render_template, template_names
 from fde_kit.kernel.models import AccessLevel
@@ -60,6 +62,10 @@ def _templates(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The CLI is the live entry point: load .env from the working tree without
+    # overriding variables already exported in the shell. Library callers and
+    # tests stay explicit about their environment.
+    load_dotenv(find_dotenv(usecwd=True))
     parser = argparse.ArgumentParser(
         prog="fde", description="Modular bricks for forward-deployed engineering."
     )
@@ -75,7 +81,10 @@ def main(argv: list[str] | None = None) -> int:
         help="maximum document access level for this caller",
     )
     run.add_argument(
-        "--order", choices=["prefix_first", "request_first"], default="prefix_first"
+        "--order",
+        choices=["prefix_first", "request_first"],
+        default=None,
+        help="override the manifest's packet order",
     )
     run.add_argument("--export", choices=["markdown", "json"], default=None)
     run.add_argument("--out", type=Path, default=None)

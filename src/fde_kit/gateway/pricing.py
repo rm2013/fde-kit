@@ -1,7 +1,9 @@
 """Token pricing and usage accounting.
 
-The rates below are illustrative placeholders, not a quote. Replace them with
-the engagement's contracted rates (or a provider config) before reporting cost.
+Rates are engagement configuration, never code defaults: the manifest's
+``model.pricing`` supplies them in USD per million tokens, so a customer's
+contracted rates travel with the engagement that uses them. An unconfigured
+rate is zero - an honest "unpriced" - rather than an invented number.
 """
 
 from __future__ import annotations
@@ -16,9 +18,15 @@ from fde_kit.kernel.models import Usage
 class Pricing:
     """USD per million tokens."""
 
-    input_per_million: Decimal
-    cached_input_per_million: Decimal
-    output_per_million: Decimal
+    input_per_million: Decimal = Decimal("0")
+    cached_input_per_million: Decimal = Decimal("0")
+    output_per_million: Decimal = Decimal("0")
+
+    @property
+    def configured(self) -> bool:
+        return bool(
+            self.input_per_million or self.cached_input_per_million or self.output_per_million
+        )
 
     def cost_usd(
         self, *, input_tokens: int, cached_tokens: int, output_tokens: int
@@ -31,27 +39,6 @@ class Pricing:
             + output_tokens * self.output_per_million
         )
         return total / Decimal(1_000_000)
-
-
-# Illustrative only. The $0.40 / $0.04 / $1.20 split mirrors the showcase apps.
-DEFAULT_PRICING = Pricing(
-    input_per_million=Decimal("0.40"),
-    cached_input_per_million=Decimal("0.04"),
-    output_per_million=Decimal("1.20"),
-)
-
-# A long-context tier usually has its own rate card; keep a named slot for it.
-SAVANT_PRICING = DEFAULT_PRICING
-
-_PRICINGS: dict[str, Pricing] = {"default": DEFAULT_PRICING, "savant": SAVANT_PRICING}
-
-
-def pricing_for(name: str) -> Pricing:
-    try:
-        return _PRICINGS[name]
-    except KeyError:
-        available = ", ".join(sorted(_PRICINGS))
-        raise KeyError(f"unknown pricing {name!r}; available: {available}") from None
 
 
 def priced_usage(

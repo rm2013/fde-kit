@@ -24,12 +24,31 @@ model:
   model: subq-savant-1.4        # optional; provider default otherwise
   base_url: null                # optional; provider default otherwise
   api_key_env: SUBQ_API_KEY     # which env var holds the key
-  pricing: default              # default | savant (illustrative rate cards)
+  pricing:                      # USD per million tokens; quote rates as strings
+    input_per_million: "0.40"
+    cached_input_per_million: "0.04"
+    output_per_million: "1.20"
   max_tokens: 16000
+  timeout_seconds: 900
+  max_retries: 2
 
 prompt:
   template: prompts/audit.md    # file-based system prompt
   # system: "..."              # or inline; template wins if both are set
+
+packet:
+  strategy: full               # full | rag
+  order: prefix_first          # prefix_first | request_first
+  id_prefix: DOC
+  include_access: true
+  rag:                         # only read when strategy is rag
+    top_k: 8
+    chunk_chars: 1800
+    overlap_chars: 200
+
+contract:
+  strict: false                # true = reject the run on malformed findings
+  max_findings: 50
 
 rules:
   - ref: fde_kit.rules.builtin:CrossDocumentNumberRule

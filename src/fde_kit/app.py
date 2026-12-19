@@ -15,6 +15,7 @@ from fde_kit.context.contract import JsonFindingsContract
 from fde_kit.context.ingest import DirectoryCorpus
 from fde_kit.context.packet import FullContextPacketBuilder
 from fde_kit.context.prompts import DEFAULT_AUDIT_SYSTEM_PROMPT
+from fde_kit.context.rag import RagPacketBuilder
 from fde_kit.context.rbac import filter_by_access
 from fde_kit.delivery.exports import EXPORTERS
 from fde_kit.evals.golden import EvalSample, GoldenSet
@@ -22,7 +23,7 @@ from fde_kit.evals.metrics import METRICS, Metric, compute_metrics
 from fde_kit.evals.scorecard import Scorecard
 from fde_kit.gateway.offline import ScriptedClient
 from fde_kit.gateway.openai_compat import OpenAICompatibleClient
-from fde_kit.gateway.pricing import pricing_for
+from fde_kit.gateway.pricing import Pricing
 from fde_kit.gateway.savant import savant_client
 from fde_kit.grounding.policy import GroundingPolicy, PolicyAssessment
 from fde_kit.grounding.verifier import CitationVerifier
@@ -76,7 +77,7 @@ class Application:
         request: str | None = None,
         *,
         max_access: AccessLevel | None = None,
-        order: str = "prefix_first",
+        order: str | None = None,
     ) -> RunResult:
         documents = self.corpus.load()
         if max_access is not None:
@@ -84,8 +85,11 @@ class Application:
         if not documents:
             raise ValueError(f"no documents are visible at access level {max_access}")
 
+        resolved_order = order or self.manifest.packet.order
         resolved_request = request or self.manifest.request
-        context = self.packet_builder.build(documents, resolved_request, order=order)
+        context = self.packet_builder.build(
+            documents, resolved_request, order=resolved_order
+        )
         completion = self.client.complete(
             context.messages, max_tokens=self.manifest.model.max_tokens
         )
@@ -133,7 +137,7 @@ class Application:
             metadata={
                 "domain": self.manifest.domain,
                 "model": self.manifest.model.model or self.manifest.model.provider,
-                "order": order,
+                "order": resolved_order,
                 "stable_prefix_tokens": context.stable_prefix_tokens,
                 "grounding_policy": (
                     policy_assessment.model_dump(mode="json")
@@ -211,8 +215,34 @@ def _system_prompt(manifest: Manifest) -> str:
     return DEFAULT_AUDIT_SYSTEM_PROMPT
 
 
+def _build_packet_builder(manifest: Manifest) -> PacketBuilder:
+    spec = manifest.packet
+    system_prompt = _system_prompt(manifest)
+    if spec.strategy == "full":
+        return FullContextPacketBuilder(
+            system_prompt=system_prompt,
+            id_prefix=spec.id_prefix,
+            include_access=spec.include_access,
+        )
+    if spec.strategy == "rag":
+        return RagPacketBuilder(
+            system_prompt=system_prompt,
+            top_k=spec.rag.top_k,
+            chunk_chars=spec.rag.chunk_chars,
+            overlap_chars=spec.rag.overlap_chars,
+        )
+    raise ValueError(
+        f"unknown packet strategy {spec.strategy!r}; available: full, rag"
+    )
+
+
 def _build_client(manifest: Manifest) -> ModelClient:
     spec = manifest.model
+    pricing = Pricing(
+        input_per_million=spec.pricing.input_per_million,
+        cached_input_per_million=spec.pricing.cached_input_per_million,
+        output_per_million=spec.pricing.output_per_million,
+    )
     if spec.provider == "offline":
         if spec.fixture is None:
             raise ValueError("offline model requires 'model.fixture' with recorded responses")
@@ -222,14 +252,18 @@ def _build_client(manifest: Manifest) -> ModelClient:
             model=spec.model,
             base_url=spec.base_url,
             api_key=os.getenv(spec.api_key_env) or None,
-            pricing=pricing_for(spec.pricing),
+            pricing=pricing,
+            timeout=spec.timeout_seconds,
+            max_retries=spec.max_retries,
         )
     if spec.provider == "openai":
         return OpenAICompatibleClient(
             model=spec.model or "gpt-4o-mini",
             base_url=spec.base_url,
             api_key=os.getenv(spec.api_key_env) or None,
-            pricing=pricing_for(spec.pricing),
+            pricing=pricing,
+            timeout=spec.timeout_seconds,
+            max_retries=spec.max_retries,
         )
     raise ValueError(
         f"unknown model provider {spec.provider!r}; available: offline, savant, openai"
@@ -253,9 +287,12 @@ def build_app(manifest: Manifest | str | Path) -> Application:
     return Application(
         manifest=manifest,
         corpus=_build_corpus(manifest),
-        packet_builder=FullContextPacketBuilder(system_prompt=_system_prompt(manifest)),
+        packet_builder=_build_packet_builder(manifest),
         client=_build_client(manifest),
-        contract=JsonFindingsContract(),
+        contract=JsonFindingsContract(
+            strict=manifest.contract.strict,
+            max_findings=manifest.contract.max_findings,
+        ),
         rules=RuleEngine([instantiate(spec.ref, spec.options) for spec in manifest.rules]),
         grounder=CitationVerifier(),
         grounding_policy=GroundingPolicy() if policy_name == "per_role" else None,

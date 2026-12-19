@@ -179,6 +179,10 @@ class RagPacketBuilder:
         *,
         order: str = "prefix_first",
     ) -> BuiltContext:
+        if order not in ("prefix_first", "request_first"):
+            raise ValueError(
+                f"order must be 'prefix_first' or 'request_first', got {order!r}"
+            )
         chunks = chunk_documents(
             documents, chunk_chars=self.chunk_chars, overlap_chars=self.overlap_chars
         )

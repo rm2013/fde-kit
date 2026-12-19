@@ -11,7 +11,7 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-from fde_kit.gateway.pricing import DEFAULT_PRICING, Pricing, priced_usage
+from fde_kit.gateway.pricing import Pricing, priced_usage
 from fde_kit.kernel.models import Completion
 
 
@@ -24,9 +24,9 @@ class OpenAICompatibleClient:
         self,
         *,
         model: str,
+        pricing: Pricing,
         base_url: str | None = None,
         api_key: str | None = None,
-        pricing: Pricing = DEFAULT_PRICING,
         timeout: float = 900.0,
         max_retries: int = 2,
     ) -> None:
@@ -47,7 +47,8 @@ class OpenAICompatibleClient:
         started = time.perf_counter()
         response = self._client.chat.completions.create(
             model=self.model,
-            messages=list(messages),
+            # Our protocol keeps messages as plain dicts to stay provider-agnostic.
+            messages=list(messages),  # type: ignore[arg-type]
             max_tokens=max_tokens,
         )
         latency_ms = (time.perf_counter() - started) * 1000
