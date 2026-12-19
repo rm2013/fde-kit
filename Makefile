@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: install test lint typecheck demo score templates
+.PHONY: install test lint typecheck demo score templates console
 
 install:
 	python3 -m venv .venv
@@ -23,3 +23,6 @@ score:
 
 templates:
 	$(PY) -m fde_kit.cli templates
+
+console:
+	$(PY) -m fde_kit.cli console engagements/example-audit --runs runs

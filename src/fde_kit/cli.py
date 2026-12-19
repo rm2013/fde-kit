@@ -61,6 +61,22 @@ def _templates(args: argparse.Namespace) -> int:
     return 0
 
 
+def _console(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+
+        from fde_kit.console.server import create_app
+    except ImportError as exc:
+        raise ValueError(
+            "the console needs optional dependencies: pip install 'fde-kit[console]'"
+        ) from exc
+    application = build_app(args.engagement)
+    reviews_path = args.reviews or (args.runs / "reviews.json")
+    api = create_app(application, runs_dir=args.runs, reviews_path=reviews_path)
+    uvicorn.run(api, host=args.host, port=args.port)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # The CLI is the live entry point: load .env from the working tree without
     # overriding variables already exported in the shell. Library callers and
@@ -99,6 +115,14 @@ def main(argv: list[str] | None = None) -> int:
     templates.add_argument("--render", default=None, metavar="NAME")
     templates.add_argument("--engagement", default="example-engagement")
     templates.set_defaults(handler=_templates)
+
+    console = sub.add_parser("console", help="serve the HITL console (needs the console extra)")
+    console.add_argument("engagement", help="engagement directory or manifest path")
+    console.add_argument("--runs", type=Path, default=Path("runs"), help="run artifact directory")
+    console.add_argument("--reviews", type=Path, default=None, help="review queue file")
+    console.add_argument("--host", default="127.0.0.1")
+    console.add_argument("--port", type=int, default=8080)
+    console.set_defaults(handler=_console)
 
     args = parser.parse_args(argv)
     try:

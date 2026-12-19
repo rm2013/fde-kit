@@ -25,9 +25,10 @@ custom: its corpus, prompt, rules, thresholds, roles, golden set and labels.
 
 ```bash
 make install          # python3 -m venv .venv && pip install -e ".[dev]"
-make test             # 64 tests, no API key, no network
+make test             # 80 tests, no API key, no network
 make demo             # run engagements/example-audit and print the report
 make score            # golden-set scorecard for the same run
+make console          # serve the HITL console (needs: pip install -e ".[console]")
 make templates        # list the packaged FDE delivery templates
 ```
 
@@ -48,8 +49,9 @@ fde-kit/
 │   ├── evals/        golden sets, metrics, scorecard
 │   ├── synth/        seeded corpus generators
 │   ├── delivery/     exporters + FDE practice templates
+│   ├── console/      FastAPI shell + static HITL console
 │   ├── app.py        manifest -> wired Application
-│   └── cli.py        run / eval / templates
+│   └── cli.py        run / eval / console / templates
 ├── engagements/      one folder per FDE application (manifest + corpus + evals)
 ├── domains/          vertical bricks shared across engagements (planned)
 ├── docs/             architecture, brick catalog, manifest reference, roadmap
@@ -148,7 +150,8 @@ settings module, no copy of the pipeline.
 | Evals: golden set matcher, recall/precision/grounding/F1, scorecard | done |
 | Synth: retention corpus, scaled filler corpus | done |
 | Delivery: Markdown/JSON exporters, 4 FDE templates | done |
-| Web console, persistence, telemetry, auth, routing, MCP tools | next |
+| Console: FastAPI shell, static HITL UI, JSON run + review persistence | done |
+| Telemetry, auth, model routing, MCP tools | next |
 
 ## Documentation
 

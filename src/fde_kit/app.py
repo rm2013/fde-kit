@@ -149,12 +149,15 @@ class Application:
         return RunResult(record=record, context=context, completion=completion)
 
     def score(self, result: RunResult) -> Scorecard | None:
+        return self.score_record(result.record)
+
+    def score_record(self, record: RunRecord) -> Scorecard | None:
         if self.manifest.evals is None:
             return None
         golden = GoldenSet.load(self.manifest.evals.golden)
 
-        findings = result.record.findings
-        grounding = result.record.grounding
+        findings = record.findings
+        grounding = record.grounding
         if self.manifest.evals.sources:
             allowed = set(self.manifest.evals.sources)
             findings = [finding for finding in findings if finding.source in allowed]
@@ -173,13 +176,13 @@ class Application:
             findings=findings,
             golden=golden,
             grounding=grounding,
-            usage=result.record.usage,
+            usage=record.usage,
         )
         notes: list[str] = []
-        if result.record.usage.simulated:
+        if record.usage.simulated:
             notes.append("Offline/scripted run: metrics are plumbing checks, not model evidence.")
-        if result.record.rule_errors:
-            notes.append(f"{len(result.record.rule_errors)} rule error(s): findings are gated.")
+        if record.rule_errors:
+            notes.append(f"{len(record.rule_errors)} rule error(s): findings are gated.")
         return Scorecard(
             engagement=self.manifest.name,
             metrics=compute_metrics(sample, self.manifest.evals.metrics),

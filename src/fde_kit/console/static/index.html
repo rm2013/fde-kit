@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FDE Kit Console</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <span class="brand">FDE Kit</span>
+        <span id="engagement" class="muted"></span>
+      </div>
+      <button id="run" class="primary">Run audit</button>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>Runs</h2>
+        <ul id="runs" class="list"></ul>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head">
+          <h2>Findings <span id="run-id" class="muted"></span></h2>
+          <button id="score" disabled>Scorecard</button>
+        </div>
+        <div id="scorecard" class="scorecard" hidden></div>
+        <div id="findings" class="findings">
+          <p class="muted">Select or create a run.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Review lane <span id="pending" class="count">0</span></h2>
+        <label class="field">
+          Reviewer
+          <input id="reviewer" value="reviewer@example.com" autocomplete="off" />
+        </label>
+        <div id="reviews"></div>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

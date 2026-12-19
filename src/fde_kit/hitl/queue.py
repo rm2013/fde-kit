@@ -8,9 +8,11 @@ engagement can store it however it wants.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 
 from fde_kit.kernel.models import Finding, GateDecision
 
@@ -36,6 +38,23 @@ class ReviewEvent:
     action: str
     note: str = ""
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "at": self.at.isoformat(),
+            "actor": self.actor,
+            "action": self.action,
+            "note": self.note,
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> ReviewEvent:
+        return cls(
+            at=datetime.fromisoformat(str(payload["at"])),
+            actor=str(payload["actor"]),
+            action=str(payload["action"]),
+            note=str(payload.get("note", "")),
+        )
+
 
 @dataclass
 class ReviewItem:
@@ -53,6 +72,28 @@ class ReviewItem:
     @property
     def open(self) -> bool:
         return self.verdict not in TERMINAL
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "finding": self.finding.model_dump(mode="json"),
+            "decision": self.decision.model_dump(mode="json"),
+            "verdict": self.verdict.value if self.verdict else None,
+            "reviewer": self.reviewer,
+            "note": self.note,
+            "events": [event.to_dict() for event in self.events],
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> ReviewItem:
+        raw_verdict = payload.get("verdict")
+        return cls(
+            finding=Finding.model_validate(payload["finding"]),
+            decision=GateDecision.model_validate(payload["decision"]),
+            verdict=Verdict(str(raw_verdict)) if raw_verdict else None,
+            reviewer=str(payload["reviewer"]) if payload.get("reviewer") else None,
+            note=str(payload.get("note", "")),
+            events=[ReviewEvent.from_dict(raw) for raw in payload.get("events", [])],
+        )
 
 
 class ReviewQueue:
@@ -103,16 +144,19 @@ class ReviewQueue:
         rows: list[dict[str, object]] = []
         for finding_id, item in self._items.items():
             for event in item.events:
-                rows.append(
-                    {
-                        "finding_id": finding_id,
-                        "at": event.at.isoformat(),
-                        "actor": event.actor,
-                        "action": event.action,
-                        "note": event.note,
-                    }
-                )
+                rows.append({"finding_id": finding_id, **event.to_dict()})
         return sorted(rows, key=lambda row: str(row["at"]))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"items": [item.to_dict() for item in self._items.values()]}
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> ReviewQueue:
+        queue = cls()
+        for raw in payload.get("items", []):
+            item = ReviewItem.from_dict(raw)
+            queue._items[item.finding.id] = item
+        return queue
 
 
 def now() -> datetime:

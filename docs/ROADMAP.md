@@ -32,15 +32,26 @@ Remaining:
   `domains/commercial` brick).
 - Add the red-team runner and remediation export bricks for the CISO dossier.
 
-## v0.3 - the HITL workbench
+## v0.3 - the HITL workbench (started)
 
 From `enterprise-fde-workflows` (`hitl_console/workflows.py`) plus
 `supplychain-contextmax` (`src/hitl.py`) and `fde-health-loop` (`hitl_app.py`):
 
-- `hitl/console.py`: adapter registry (`seed_cases`, `run`, `resolve`), server
-  and static UI, untouched when a workflow is added.
-- `hitl/queue.py` persistence adapters (JSON store with atomic writes/locks).
-- `console/`: shared findings + evidence + HITL + scorecard + trace views.
+Done:
+
+- `hitl/console.py`: adapter registry (`seed_cases`, `run`, `resolve`); adding a
+  workflow is one adapter, no server or UI change.
+- `hitl/store.py`: JSON persistence for runs and the review queue - atomic
+  writes, POSIX advisory lock, corrupt-file quarantine.
+- `console/`: FastAPI shell plus a no-build static UI (runs, findings, evidence,
+  review lane with approve/reject/needs-info, scorecard endpoint).
+- `fde console <engagement>` and a `make console` target.
+
+Remaining:
+
+- Trace viewer and multi-workflow tabs.
+- Auth for anything beyond loopback.
+- Adoption telemetry readout.
 
 ## v0.4 - evals and ablation depth
 
