@@ -33,7 +33,7 @@ Status: **done** = shipped in v0.1 with tests; **next** = designed, not built.
 | Context budget report | `context/budget.py` | done | `fde/tools/context_budget.py` |
 | JSON findings contract, malformed output surfaced | `context/contract.py` | done | finding schemas in every app |
 | Prompt pack loader | `context/prompts.py` | done | per-app prompt builders |
-| Chunked-RAG baseline (TF-IDF / BM25) | `context/rag.py` | next | `rag_baseline.py`, `pcw/rag.py` |
+| Chunked-RAG baseline (TF-IDF / BM25) | `context/rag.py` | done | `rag_baseline.py`, `pcw/rag.py` |
 
 ## Grounding
 
@@ -41,7 +41,7 @@ Status: **done** = shipped in v0.1 with tests; **next** = designed, not built.
 | --- | --- | --- | --- |
 | Normalization (NFKC, quotes, dashes, whitespace) | `grounding/normalize.py` | done | `healthloop/verify.py`, `pcw/review.py` |
 | Citation verifier with per-finding issues | `grounding/verifier.py` | done | same |
-| Per-role verdict downgrade + hallucinated-span rate | `grounding/policy.py` | next | `healthloop/verify.py` |
+| Per-role verdict downgrade + hallucinated-span rate | `grounding/policy.py` | done | `healthloop/verify.py` |
 
 ## Rules
 
@@ -68,6 +68,7 @@ Status: **done** = shipped in v0.1 with tests; **next** = designed, not built.
 | Golden set schema + documented matcher | `evals/golden.py` | done | `golden_dataset.json` in every audit app |
 | Recall / precision / grounding / F1 | `evals/metrics.py` | done | `eval_runner.py` in every app |
 | Scorecard (Markdown + JSON) | `evals/scorecard.py` | done | `scorecard.html`, eval dashboards |
+| Eval source filter (score model findings separately from rules) | `app.py` | done | model-pipeline scorecards |
 | Ablation runner (arms, perturbations, agreement/kappa) | `evals/ablation.py` | next | `fde-health-loop/ablation/` |
 
 ## Delivery

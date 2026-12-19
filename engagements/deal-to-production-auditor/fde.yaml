@@ -1,0 +1,35 @@
+name: deal-to-production-auditor
+domain: commercial
+description: >
+  Migrated from the Deal-to-Production Auditor: reconcile a multi-year account
+  vault against a new expansion RFP, with deterministic margin guardrails and a
+  role-aware HITL gate.
+request: >
+  Reconcile the account vault against the expansion RFP. Report scope creep,
+  unpriced commitments, rate or cap conflicts and delivery risks.
+corpus:
+  source: directory
+  path: data/corpus
+  default_access: internal
+  access_map:
+    02_legacy_rate_card_2024.md: confidential
+    03_email_addendum_2024_rate_cap.md: confidential
+    08_sla_breach_incident_log.md: confidential
+    09_internal_margin_guidelines.md: confidential
+model:
+  provider: offline
+  fixture: fixtures/offline_audit.json
+prompt:
+  template: prompts/audit.md
+rules: []
+gate:
+  confidence_below: 0.8
+  require_citations: true
+  grounding_policy: per_role
+evals:
+  golden: evals/golden.json
+  metrics: [recall, precision, citation_grounding, f1]
+  sources: [model]
+exports:
+  formats: [markdown, json]
+ui: audit_console

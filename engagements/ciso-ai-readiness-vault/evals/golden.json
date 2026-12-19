@@ -1,0 +1,30 @@
+{
+  "case_id": "ciso-ai-readiness-vault-v1",
+  "issues": [
+    {
+      "id": "F-EXCESSIVE-AGENCY",
+      "title_keywords": [],
+      "required_docs": []
+    },
+    {
+      "id": "F-DATA-RETENTION",
+      "title_keywords": [],
+      "required_docs": []
+    },
+    {
+      "id": "F-IAM-WILDCARD",
+      "title_keywords": [],
+      "required_docs": []
+    },
+    {
+      "id": "F-PROMPT-INJECTION",
+      "title_keywords": [],
+      "required_docs": []
+    },
+    {
+      "id": "F-EGRESS",
+      "title_keywords": [],
+      "required_docs": []
+    }
+  ]
+}

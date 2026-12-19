@@ -25,7 +25,7 @@ custom: its corpus, prompt, rules, thresholds, roles, golden set and labels.
 
 ```bash
 make install          # python3 -m venv .venv && pip install -e ".[dev]"
-make test             # 49 tests, no API key, no network
+make test             # 64 tests, no API key, no network
 make demo             # run engagements/example-audit and print the report
 make score            # golden-set scorecard for the same run
 make templates        # list the packaged FDE delivery templates
@@ -67,6 +67,10 @@ fde-kit/
 The rule is mechanical: *two projects need it -> core; two customers in one
 vertical -> domain; otherwise engagement.*
 
+`engagements/` ships four reference engagements: the worked `example-audit`,
+plus `ciso-ai-readiness-vault`, `deal-to-production-auditor` and
+`grc-contradiction-auditor`, migrated from the practice repos.
+
 ## An app is a manifest
 
 ```yaml
@@ -93,9 +97,9 @@ settings module, no copy of the pipeline.
 | --- | --- |
 | Kernel contracts, manifest, registry, plugin refs | done |
 | Model gateway: Savant, OpenAI-compatible, offline scripted | done |
-| Context: directory corpus, RBAC filter, full-context packet, budget | done |
+| Context: directory corpus, RBAC filter, full-context packet, budget, chunked-RAG baseline | done |
 | Output contract: JSON findings, malformed output surfaced | done |
-| Grounding: normalized verbatim citation verifier | done |
+| Grounding: normalized verbatim verifier + per-role downgrade policy | done |
 | Rules: engine with error capture, 2 generic rules, Decimal money | done |
 | HITL: fail-closed gate, review queue state machine | done |
 | Evals: golden set matcher, recall/precision/grounding/F1, scorecard | done |

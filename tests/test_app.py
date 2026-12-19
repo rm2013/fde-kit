@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from fde_kit.app import build_app
+from fde_kit.grounding.policy import GroundingPolicy
 from fde_kit.kernel.manifest import load_manifest
-from fde_kit.kernel.models import AccessLevel, GateReason
+from fde_kit.kernel.models import (
+    AccessLevel,
+    Completion,
+    FindingSource,
+    GateReason,
+    RunRecord,
+    Usage,
+)
 from fde_kit.rules.engine import RuleEngine
 
 ENGAGEMENT = Path(__file__).resolve().parents[1] / "engagements" / "example-audit"
@@ -102,3 +111,84 @@ def test_offline_client_exhaustion_is_explicit() -> None:
     app.audit()
     with pytest.raises(Exception, match="no recorded answer left"):
         app.audit()
+
+
+MIXED_GROUNDING = json.dumps(
+    {
+        "findings": [
+            {
+                "id": "F-MIX",
+                "title": "Mixed evidence",
+                "confidence": 0.9,
+                "citations": [
+                    {
+                        "doc_id": "DOC-001",
+                        "quote": (
+                            "Audit evidence and security records are retained for 7 years "
+                            "after the end of the fiscal year."
+                        ),
+                    },
+                    {"doc_id": "DOC-001", "quote": "This quote was never in the document."},
+                ],
+            }
+        ]
+    }
+)
+
+
+class _StaticClient:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def complete(
+        self, messages: Sequence[dict[str, str]], *, max_tokens: int = 16000
+    ) -> Completion:
+        return Completion(
+            text=self.text,
+            usage=Usage(input_tokens=10, output_tokens=5, simulated=True),
+        )
+
+
+def test_per_role_policy_only_gates_load_bearing_failures() -> None:
+    def record(policy: GroundingPolicy | None) -> RunRecord:
+        app = replace(build_app(ENGAGEMENT), client=_StaticClient(MIXED_GROUNDING))
+        app = replace(app, grounding_policy=policy)
+        return app.audit().record
+
+    strict = record(None)
+    assert strict.gates["F-MIX"].required is True
+    assert GateReason.UNGROUNDED_CITATION in strict.gates["F-MIX"].reasons
+
+    per_role = record(GroundingPolicy())
+    assert per_role.gates["F-MIX"].required is False
+    assessment = per_role.metadata["grounding_policy"]
+    assert assessment is not None
+    assert assessment["findings"][0]["status"] == "partial"
+
+
+def test_grounding_policy_is_a_validated_manifest_option() -> None:
+    manifest = load_manifest(ENGAGEMENT)
+    per_role = manifest.model_copy(
+        update={"gate": manifest.gate.model_copy(update={"grounding_policy": "per_role"})}
+    )
+    assert build_app(per_role).grounding_policy is not None
+
+    bogus = manifest.model_copy(
+        update={"gate": manifest.gate.model_copy(update={"grounding_policy": "bogus"})}
+    )
+    with pytest.raises(ValueError, match="grounding policy"):
+        build_app(bogus)
+
+
+def test_eval_sources_can_restrict_scoring_to_model_findings() -> None:
+    app = build_app(ENGAGEMENT)
+    result = app.audit()
+    assert app.manifest.evals is not None
+    evals = app.manifest.evals.model_copy(update={"sources": [FindingSource.MODEL]})
+    filtered = replace(app, manifest=app.manifest.model_copy(update={"evals": evals}))
+
+    card = filtered.score(result)
+    assert card is not None
+    assert card.metrics["recall"] == pytest.approx(0.6667)
+    assert card.metrics["precision"] == pytest.approx(0.6667)
+    assert card.metrics["citation_grounding"] == pytest.approx(0.75)

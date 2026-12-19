@@ -25,6 +25,9 @@ class GoldenIssue(BaseModel):
     def matches(self, finding: Finding) -> bool:
         if finding.id == self.id:
             return True
+        if not self.title_keywords and not self.required_docs:
+            # An issue with no criteria must not match every finding.
+            return False
         haystack = f"{finding.title} {finding.summary}".lower()
         if self.title_keywords and not any(
             keyword.lower() in haystack for keyword in self.title_keywords

@@ -1,0 +1,40 @@
+name: grc-contradiction-auditor
+domain: grc
+description: >
+  Migrated from the Board-Ready GRC Auditor: reconcile bylaws, SOC 2 policy,
+  SOX controls, vendor agreements, audit reports, board minutes and retention
+  policy into findings a board can review.
+request: >
+  Reconcile obligations across the corpus. Report material contradictions and
+  unmitigated control risks, with verbatim evidence from every document.
+corpus:
+  source: directory
+  path: data/corpus
+  default_access: internal
+  access_map:
+    04_vendor_master_agreement_acme.md: confidential
+    05_vendor_addendum_cloudcorp.md: confidential
+    06_internal_audit_report_q3.md: confidential
+    07_board_meeting_minutes_q3.md: restricted
+    08_board_deck_executive_summary.md: restricted
+model:
+  provider: offline
+  fixture: fixtures/offline_audit.json
+prompt:
+  template: prompts/audit.md
+rules:
+  - ref: fde_kit.rules.builtin:ForbiddenPatternRule
+    options:
+      pattern: without a documented CISO exception
+      reason: A control gap was accepted without a recorded exception; confirm the approval trail.
+      severity: high
+gate:
+  confidence_below: 0.8
+  require_citations: true
+evals:
+  golden: evals/golden.json
+  metrics: [recall, precision, citation_grounding, f1]
+  sources: [model]
+exports:
+  formats: [markdown, json]
+ui: audit_console

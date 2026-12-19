@@ -33,6 +33,12 @@ def test_golden_matching_requires_keyword_and_required_document() -> None:
     assert issue.matches(Finding(id="G-1", title="anything"))
 
 
+def test_a_golden_issue_with_no_criteria_matches_only_by_id() -> None:
+    issue = GoldenIssue(id="G-X")
+    assert issue.matches(Finding(id="G-X", title="anything"))
+    assert not issue.matches(Finding(id="F-1", title="anything"))
+
+
 def test_match_findings_is_one_to_one_and_greedy() -> None:
     findings = [
         _finding("F-1", "Retention mismatch", docs=("DOC-001",)),

@@ -1,0 +1,95 @@
+{
+  "case_id": "grc-contradiction-auditor-v1",
+  "issues": [
+    {
+      "id": "G-GC-01",
+      "title_keywords": [
+        "privileged"
+      ],
+      "required_docs": [
+        "02_soc2_security_policy"
+      ]
+    },
+    {
+      "id": "G-GC-02",
+      "title_keywords": [
+        "vulnerability"
+      ],
+      "required_docs": [
+        "06_internal_audit_report_q3"
+      ]
+    },
+    {
+      "id": "G-GC-03",
+      "title_keywords": [
+        "agreement"
+      ],
+      "required_docs": [
+        "09_data_retention_policy"
+      ]
+    },
+    {
+      "id": "G-GC-04",
+      "title_keywords": [
+        "notification"
+      ],
+      "required_docs": [
+        "10_incident_response_playbook"
+      ]
+    },
+    {
+      "id": "G-GC-05",
+      "title_keywords": [
+        "contractor"
+      ],
+      "required_docs": [
+        "02_soc2_security_policy"
+      ]
+    },
+    {
+      "id": "G-GC-06",
+      "title_keywords": [
+        "deficiencies"
+      ],
+      "required_docs": [
+        "03_sox_control_matrix"
+      ]
+    },
+    {
+      "id": "G-GC-07",
+      "title_keywords": [
+        "archival"
+      ],
+      "required_docs": [
+        "02_soc2_security_policy"
+      ]
+    },
+    {
+      "id": "G-GC-08",
+      "title_keywords": [
+        "committee"
+      ],
+      "required_docs": [
+        "01_corporate_bylaws"
+      ]
+    },
+    {
+      "id": "G-GC-09",
+      "title_keywords": [
+        "recovery"
+      ],
+      "required_docs": [
+        "08_board_deck_executive_summary"
+      ]
+    },
+    {
+      "id": "G-GC-10",
+      "title_keywords": [
+        "subprocessors"
+      ],
+      "required_docs": [
+        "05_vendor_addendum_cloudcorp"
+      ]
+    }
+  ]
+}

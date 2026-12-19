@@ -1,0 +1,41 @@
+name: ciso-ai-readiness-vault
+domain: ai-security
+description: >
+  Migrated from the CISO AI Readiness Vault: reconcile an AI agent dossier
+  (architecture ADR, MCP manifest, IAM roles, review notes, red-team log,
+  retention policy, vendor DPA) into CISO-ready findings.
+request: >
+  Reconcile the dossier and report material security findings: excessive
+  agency, credential scope, data retention, prompt-injection paths, egress and
+  vendor obligations.
+corpus:
+  source: directory
+  path: data/corpus
+  default_access: internal
+  access_map:
+    iam_agent_role.json: confidential
+    mcp_tool_manifest.json: confidential
+    security_review_notes.md: confidential
+    vendor_llm_dpa.md: confidential
+    redteam_findings_log.md: restricted
+model:
+  provider: offline
+  fixture: fixtures/offline_audit.json
+prompt:
+  template: prompts/audit.md
+rules:
+  - ref: fde_kit.rules.builtin:ForbiddenPatternRule
+    options:
+      pattern: '"requiresApproval"\s*:\s*false'
+      reason: A production MCP tool declares requiresApproval false; exposure needs an explicit decision.
+      severity: high
+gate:
+  confidence_below: 0.8
+  require_citations: true
+evals:
+  golden: evals/golden.json
+  metrics: [recall, precision, citation_grounding, f1]
+  sources: [model]
+exports:
+  formats: [markdown, json]
+ui: audit_console

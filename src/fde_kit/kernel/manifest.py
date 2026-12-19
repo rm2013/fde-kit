@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from fde_kit.kernel.models import AccessLevel
+from fde_kit.kernel.models import AccessLevel, FindingSource
 
 
 class CorpusSpec(BaseModel):
@@ -48,6 +48,7 @@ class GateSpec(BaseModel):
     impact_at_least: Decimal | None = None
     impact_field: str = "impact_usd"
     require_citations: bool = True
+    grounding_policy: str = "any"  # any | per_role
 
 
 class EvalSpec(BaseModel):
@@ -55,6 +56,7 @@ class EvalSpec(BaseModel):
     metrics: list[str] = Field(
         default_factory=lambda: ["recall", "precision", "citation_grounding"]
     )
+    sources: list[FindingSource] = Field(default_factory=list)  # empty = every source
 
 
 class ExportSpec(BaseModel):

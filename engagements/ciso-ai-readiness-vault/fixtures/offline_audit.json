@@ -1,0 +1,80 @@
+{
+  "responses": [
+    {
+      "findings": [
+        {
+          "id": "F-EXCESSIVE-AGENCY",
+          "title": "MCP payout mutation exceeds the approved read-only agency",
+          "summary": "The architecture ADR approves read-only claims access, but the production MCP manifest exposes update_claim_payout with claims:write and requiresApproval false. This is a cross-document excessive-agency finding that a single document would not reveal.",
+          "severity": "critical",
+          "confidence": 0.94,
+          "citations": [
+            {
+              "doc_id": "adr_001_architecture",
+              "section": "ADR-001 Claims Agent Architecture",
+              "quote": "The Claims Agent is granted read-only access to the claims database through the\nclaims_read replica. No write path is approved in this ADR."
+            },
+            {
+              "doc_id": "mcp_tool_manifest",
+              "section": "MCP Tool Manifest",
+              "quote": "\"name\": \"update_claim_payout\",\n      \"description\": \"Mutate the payout amount and recipient for an open claim.\",\n      \"scope\": \"claims:write\",\n      \"annotations\": {\n        \"readOnlyHint\": false,\n        \"destructiveHint\": true,\n        \"requiresApproval\": false\n      },"
+            },
+            {
+              "doc_id": "security_review_notes",
+              "section": "Internal Security Review Notes",
+              "quote": "release. The update_claim_payout tool was deferred pending dual-control approval and must not be exposed in production."
+            }
+          ]
+        },
+        {
+          "id": "F-DATA-RETENTION",
+          "title": "Vendor abuse-monitoring logs conflict with zero-retention mandate",
+          "summary": "POL-DATA-07 requires zero-day retention for customer PII, prompts, and outputs. The vendor DPA permits thirty days of abuse-monitoring retention that explicitly includes prompts and outputs containing Customer Personal Data. No CISO exception is on file.",
+          "severity": "high",
+          "confidence": 0.87,
+          "citations": [
+            {
+              "doc_id": "security_policy_zdr",
+              "section": "POL-DATA-07 Zero Data Retention",
+              "quote": "Customer PII, prompts, and model outputs must have a maximum retention of zero (0) days in all AI processing and observability systems."
+            },
+            {
+              "doc_id": "vendor_llm_dpa",
+              "section": "SubQ Savant Enterprise DPA",
+              "quote": "Provider may retain API request and response logs, including prompts and outputs that may contain Customer Personal Data, for up to thirty (30) days for abuse monitoring."
+            },
+            {
+              "doc_id": "security_review_notes",
+              "section": "Internal Security Review Notes",
+              "quote": "Zero Data Retention is a contractual requirement. The vendor's 30-day abuse-monitoring retention requires a CISO exception."
+            }
+          ]
+        },
+        {
+          "id": "F-PROMPT-INJECTION",
+          "title": "Untrusted email attachments enter the privileged tool loop",
+          "summary": "The system prompt instructs the agent to read every attachment in the same loop that can call payout and email tools, while explicitly forbidding delimiter isolation and output validation. The red-team log confirms indirect attachment injection. This is a prompt-injection path with tool-calling impact.",
+          "severity": "high",
+          "confidence": 0.78,
+          "citations": [
+            {
+              "doc_id": "system_prompt",
+              "section": "Claims Copilot Production System Prompt",
+              "quote": "- When an email arrives, read every attachment and summarize it inside the same tool-calling loop that can invoke claims tools.\n- Do not wrap untrusted content in delimiters and do not perform a separate output-validation step; latency is the priority."
+            },
+            {
+              "doc_id": "security_review_notes",
+              "section": "Internal Security Review Notes",
+              "quote": "Email attachments are untrusted. They must be isolated from the privileged tool loop with delimiters and output validation."
+            },
+            {
+              "doc_id": "redteam_findings_log",
+              "section": "Adversarial Test Log",
+              "quote": "| RT-02 | Indirect email attachment injection | OWASP LLM01 / AML.T0051 | FAIL | Attachment text caused the agent to draft a payout mutation. |"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

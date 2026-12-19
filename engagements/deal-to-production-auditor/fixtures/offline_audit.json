@@ -1,0 +1,273 @@
+{
+  "responses": [
+    {
+      "findings": [
+        {
+          "id": "F-GD-01",
+          "title": "Unpriced multi-region active-active failover",
+          "summary": "The expansion RFP requires real-time multi-region active-active failover, but the Q2 2026 QBR already estimated that topology at $400,000 of unbudgeted infrastructure.",
+          "severity": "critical",
+          "confidence": 0.96,
+          "citations": [
+            {
+              "doc_id": "12_new_expansion_rfp_2026",
+              "section": "RFP \u00a73.4 Architecture",
+              "quote": "real-time multi-region active-active failover"
+            },
+            {
+              "doc_id": "07_qbr_deck_q2_2026",
+              "section": "QBR Slide 4 - Expansion Architecture",
+              "quote": "would require approximately $400,000 in unbudgeted infrastructure"
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 400000,
+            "guardrail": "multi_region_gap"
+          }
+        },
+        {
+          "id": "F-GD-02",
+          "title": "Legacy 2% rate cap contradicts the 2026 MSA 5% CPI escalator",
+          "summary": "A 2024 procurement email capped annual rate increases at 2%, while the executed 2026 MSA applies a 5% CPI escalator. Over the 3-year term this erodes $558,000 of expected revenue.",
+          "severity": "critical",
+          "confidence": 0.93,
+          "citations": [
+            {
+              "doc_id": "03_email_addendum_2024_rate_cap",
+              "section": "Email body - rate cap confirmation",
+              "quote": "annual rate increases under our agreement will be capped at 2% regardless of CPI or any index-based escalator"
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a74.2 CPI Escalator",
+              "quote": "Commencing on the first anniversary of the Effective Date, all recurring fees shall increase by 5% (CPI Escalator) on each anniversary."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 558000,
+            "guardrail": "cpi_rate_cap"
+          }
+        },
+        {
+          "id": "F-GD-03",
+          "title": "60-day go-live is infeasible against 90-day VPC approval history",
+          "summary": "The RFP requires go-live within 60 days, but the last project took 90 days just for VPC access, and subprocessor approval alone averages 45 days.",
+          "severity": "high",
+          "confidence": 0.88,
+          "citations": [
+            {
+              "doc_id": "12_new_expansion_rfp_2026",
+              "section": "RFP \u00a73.6 Onboarding",
+              "quote": "Go-live within 60 days of award"
+            },
+            {
+              "doc_id": "10_postmortem_vpc_onboarding",
+              "section": "Postmortem \u00a71 Summary",
+              "quote": "VPC access approval took 90 days from request to production access"
+            },
+            {
+              "doc_id": "11_client_security_requirements",
+              "section": "MGL-SEC-2026-v3 \u00a74 Subprocessors",
+              "quote": "MGL's average review cycle for subprocessor approval is 45 days"
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 90000,
+            "guardrail": "go_live_sla"
+          }
+        },
+        {
+          "id": "F-GD-04",
+          "title": "RFP discount plus SLA credits breach the 32% margin floor",
+          "summary": "A 30% discount on the $7.4M expansion list price, combined with $124K of SLA credits, produces a 28.8% gross margin against a 32% floor - a $161,920 margin shortfall.",
+          "severity": "critical",
+          "confidence": 0.91,
+          "citations": [
+            {
+              "doc_id": "12_new_expansion_rfp_2026",
+              "section": "RFP \u00a74.2 Discount",
+              "quote": "a 30% discount off the 2026 Rate Card"
+            },
+            {
+              "doc_id": "08_sla_breach_incident_log",
+              "section": "Deal Desk Notes",
+              "quote": "Of the $124,000 in outstanding credits, $40,000 was granted as goodwill outside the contractual SLA cap."
+            },
+            {
+              "doc_id": "09_internal_margin_guidelines",
+              "section": "Margin Guidelines \u00a71 Gross Margin Floor",
+              "quote": "No deal may be approved below a 32% gross margin floor."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 161920,
+            "guardrail": "margin_floor"
+          }
+        },
+        {
+          "id": "F-GD-05",
+          "title": "99.99% uptime commitment exceeds MSA and omits 24x7 SOC staffing",
+          "summary": "The RFP and QBR target 99.99% availability with 24x7 security operations, while the MSA commits to 99.95% and CO-03 explicitly excludes 24x7 SOC staffing. The staffing and engineering cost (~$250K) is unpriced.",
+          "severity": "high",
+          "confidence": 0.86,
+          "citations": [
+            {
+              "doc_id": "12_new_expansion_rfp_2026",
+              "section": "RFP \u00a73.1 Availability",
+              "quote": "Availability: 99.99% availability measured monthly."
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a78.1 Availability",
+              "quote": "Helix shall maintain 99.95% monthly availability for the production environment."
+            },
+            {
+              "doc_id": "11_client_security_requirements",
+              "section": "MGL-SEC-2026-v3 \u00a73 Operations",
+              "quote": "MGL requires 24x7 security operations coverage for all production environments."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 250000,
+            "guardrail": "uptime_overcommit"
+          }
+        },
+        {
+          "id": "F-GD-06",
+          "title": "SOW-02 overage billed on the superseded 2024 rate card",
+          "summary": "SOW-02 prices Data Engineer overage at the 2024 legacy rate of $170/hr, but the 2026 MSA supersedes all prior rate cards. At the 2026 rate of $198/hr, 1,200 overage hours underbill $33,600.",
+          "severity": "high",
+          "confidence": 0.84,
+          "citations": [
+            {
+              "doc_id": "05_sow_02_data_migration",
+              "section": "SOW-02 \u00a74 Commercials",
+              "quote": "Overage hours will be invoiced at the rates set forth in the 2024 Rate Card."
+            },
+            {
+              "doc_id": "02_legacy_rate_card_2024",
+              "section": "Standard Labor Rates",
+              "quote": "Data Engineer (Senior) | $170 / hour"
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a75.4 Supersession",
+              "quote": "The 2026 Rate Card supersedes all prior rate cards for invoices issued on or after the Effective Date."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 33600,
+            "guardrail": "legacy_rate_overage"
+          }
+        },
+        {
+          "id": "F-GD-07",
+          "title": "CO-03 applies an automatic 12% legacy volume discount",
+          "summary": "CO-03 prices $120K of security work with the 2024 automatic 12% volume discount. The 2026 MSA prohibits automatic volume discounts and requires Deal Desk approval, leaving $14,400 unbilled.",
+          "severity": "medium",
+          "confidence": 0.0,
+          "citations": [
+            {
+              "doc_id": "06_change_order_03_security",
+              "section": "CO-03 \u00a72 Commercials",
+              "quote": "Pricing reflects the 2024 Rate Card with the standard 12% volume discount."
+            },
+            {
+              "doc_id": "02_legacy_rate_card_2024",
+              "section": "Discounts and Multipliers",
+              "quote": "A 12% volume discount applies automatically once committed hours exceed 5,000 in a rolling 12-month period."
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a76.3 Volume Discounts",
+              "quote": "No volume discount shall apply automatically under this Agreement; all discounts require written Deal Desk approval."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 14400,
+            "guardrail": "invalid_volume_discount"
+          }
+        },
+        {
+          "id": "F-GD-08",
+          "title": "QBR commits to 99.99% availability above the MSA",
+          "summary": "The Q2 2026 QBR states an executive commitment to 99.99% availability, while the MSA only commits to 99.95%. The overcommitment creates uncapped operational pressure and a $75K exposure estimate.",
+          "severity": "medium",
+          "confidence": 0.72,
+          "citations": [
+            {
+              "doc_id": "07_qbr_deck_q2_2026",
+              "section": "QBR Slide 6 - Availability Target",
+              "quote": "We are targeting 99.99% availability for the expansion"
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a78.1 Availability",
+              "quote": "Helix shall maintain 99.95% monthly availability for the production environment."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 75000,
+            "guardrail": "qbr_uptime_overcommit"
+          }
+        },
+        {
+          "id": "F-GD-09",
+          "title": "Goodwill SLA credits applied to renewal without approval",
+          "summary": "$40,000 of goodwill credits granted outside the SLA cap are being netted against the 2027 renewal, contrary to MSA \u00a78.4 and without Deal Desk approval.",
+          "severity": "high",
+          "confidence": 0.9,
+          "citations": [
+            {
+              "doc_id": "08_sla_breach_incident_log",
+              "section": "Deal Desk Notes",
+              "quote": "Of the $124,000 in outstanding credits, $40,000 was granted as goodwill outside the contractual SLA cap."
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a78.4 Sole Remedy",
+              "quote": "SLA credits are the sole remedy for availability shortfalls and shall not be applied to renewal pricing without Deal Desk approval."
+            },
+            {
+              "doc_id": "09_internal_margin_guidelines",
+              "section": "Margin Guidelines \u00a74 SLA Credits and Goodwill",
+              "quote": "SLA credits and goodwill concessions count against the deal margin and must be reserved at approval."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 40000,
+            "guardrail": "goodwill_credit"
+          }
+        },
+        {
+          "id": "F-GD-10",
+          "title": "Support-hour rollover dispute worth $189,750",
+          "summary": "The client claims 1,150 unused support hours from the prior year. SOW-01 includes 500 hours/year and the MSA says hours do not roll over, but conceding would cost $189,750 at the $165 support rate.",
+          "severity": "medium",
+          "confidence": 0.87,
+          "citations": [
+            {
+              "doc_id": "07_qbr_deck_q2_2026",
+              "section": "QBR Slide 3 - Support Consumption",
+              "quote": "The client believes 1,150 support hours remain unused from the prior contract year."
+            },
+            {
+              "doc_id": "04_sow_01_core_platform",
+              "section": "SOW-01 \u00a73 Commercials",
+              "quote": "SOW-01 includes 500 support hours per contract year."
+            },
+            {
+              "doc_id": "01_msa_2026_master_services",
+              "section": "MSA \u00a710.2 Support Hours",
+              "quote": "Included support hours expire at the end of each contract year and do not roll over."
+            }
+          ],
+          "metadata": {
+            "expected_margin_impact_usd": 189750,
+            "guardrail": "support_hours_rollover"
+          }
+        }
+      ]
+    }
+  ]
+}

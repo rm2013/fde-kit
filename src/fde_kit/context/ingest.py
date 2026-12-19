@@ -22,7 +22,7 @@ def _first_heading(text: str) -> str | None:
 
 
 class DirectoryCorpus:
-    SUFFIXES = frozenset({".md", ".markdown", ".txt"})
+    SUFFIXES = frozenset({".md", ".markdown", ".txt", ".json"})
 
     def __init__(
         self,

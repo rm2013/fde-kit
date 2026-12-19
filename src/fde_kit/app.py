@@ -24,6 +24,7 @@ from fde_kit.gateway.offline import ScriptedClient
 from fde_kit.gateway.openai_compat import OpenAICompatibleClient
 from fde_kit.gateway.pricing import pricing_for
 from fde_kit.gateway.savant import savant_client
+from fde_kit.grounding.policy import GroundingPolicy, PolicyAssessment
 from fde_kit.grounding.verifier import CitationVerifier
 from fde_kit.hitl.gate import ReviewGate
 from fde_kit.kernel.contracts import (
@@ -42,6 +43,7 @@ from fde_kit.kernel.models import (
     Completion,
     GateDecision,
     GateReason,
+    GroundingReport,
     RunRecord,
 )
 from fde_kit.kernel.plugins import instantiate
@@ -64,6 +66,7 @@ class Application:
     contract: OutputContract
     rules: RuleEngine
     grounder: Grounder
+    grounding_policy: GroundingPolicy | None
     gate: Gate
     metrics: dict[str, Metric]
     exporters: dict[str, Exporter]
@@ -92,9 +95,22 @@ class Application:
         findings = [*model_findings, *rule_run.findings]
         grounding = self.grounder.verify(findings, context.units)
 
+        gate_grounding = grounding
+        policy_assessment: PolicyAssessment | None = None
+        if self.grounding_policy is not None:
+            policy_assessment = self.grounding_policy.assess(findings, context.units)
+            downgraded = policy_assessment.downgraded_ids
+            gate_grounding = grounding.model_copy(
+                update={
+                    "issues": [
+                        issue for issue in grounding.issues if issue.finding_id in downgraded
+                    ]
+                }
+            )
+
         gates: dict[str, GateDecision] = {}
         for finding in findings:
-            decision = self.gate.route(finding, grounding=grounding)
+            decision = self.gate.route(finding, grounding=gate_grounding)
             if not rule_run.ok:
                 reasons = list(decision.reasons)
                 if GateReason.RULE_ERROR not in reasons:
@@ -119,6 +135,11 @@ class Application:
                 "model": self.manifest.model.model or self.manifest.model.provider,
                 "order": order,
                 "stable_prefix_tokens": context.stable_prefix_tokens,
+                "grounding_policy": (
+                    policy_assessment.model_dump(mode="json")
+                    if policy_assessment is not None
+                    else None
+                ),
             },
         )
         return RunResult(record=record, context=context, completion=completion)
@@ -127,11 +148,27 @@ class Application:
         if self.manifest.evals is None:
             return None
         golden = GoldenSet.load(self.manifest.evals.golden)
+
+        findings = result.record.findings
+        grounding = result.record.grounding
+        if self.manifest.evals.sources:
+            allowed = set(self.manifest.evals.sources)
+            findings = [finding for finding in findings if finding.source in allowed]
+            kept = {finding.id for finding in findings}
+            issues = [issue for issue in grounding.issues if issue.finding_id in kept]
+            citations = sum(len(finding.citations) for finding in findings)
+            grounding = GroundingReport(
+                citations=citations,
+                valid=citations - len(issues),
+                no_citation_findings=sum(1 for finding in findings if not finding.citations),
+                issues=issues,
+            )
+
         sample = EvalSample(
             case_id=golden.case_id,
-            findings=result.record.findings,
+            findings=findings,
             golden=golden,
-            grounding=result.record.grounding,
+            grounding=grounding,
             usage=result.record.usage,
         )
         notes: list[str] = []
@@ -207,6 +244,12 @@ def build_app(manifest: Manifest | str | Path) -> Application:
     if manifest.evals is not None:
         metrics = {name: METRICS.get(name) for name in manifest.evals.metrics}
 
+    policy_name = manifest.gate.grounding_policy
+    if policy_name not in {"any", "per_role"}:
+        raise ValueError(
+            f"unknown grounding policy {policy_name!r}; available: any, per_role"
+        )
+
     return Application(
         manifest=manifest,
         corpus=_build_corpus(manifest),
@@ -215,6 +258,7 @@ def build_app(manifest: Manifest | str | Path) -> Application:
         contract=JsonFindingsContract(),
         rules=RuleEngine([instantiate(spec.ref, spec.options) for spec in manifest.rules]),
         grounder=CitationVerifier(),
+        grounding_policy=GroundingPolicy() if policy_name == "per_role" else None,
         gate=ReviewGate(
             confidence_below=manifest.gate.confidence_below,
             impact_at_least=manifest.gate.impact_at_least,

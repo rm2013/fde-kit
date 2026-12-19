@@ -1,0 +1,213 @@
+{
+  "responses": [
+    {
+      "findings": [
+        {
+          "id": "F-GC-01",
+          "title": "Third-party privileged access reviews run at 180 days instead of 90",
+          "summary": "CloudCorp's 180-day privileged access review cycle conflicts with the 90-day requirement in SEC-01 AC-06. Internal Audit also found no approved exception, so the vendor clause is operating outside the policy.",
+          "severity": "high",
+          "confidence": 0.94,
+          "citations": [
+            {
+              "doc_id": "02_soc2_security_policy",
+              "section": "AC-06 - Privileged Access Review",
+              "quote": "Privileged access for administrative and production roles must be reviewed and recertified at least every 90 days by the system owner and the Security Governance team. Third-party privileged accounts are included in this cadence."
+            },
+            {
+              "doc_id": "05_vendor_addendum_cloudcorp",
+              "section": "4.2 Privileged Access Review",
+              "quote": "CloudCorp shall review privileged access on a semi-annual basis (every 180 days). Customer may request an off-cycle report for cause. The review covers CloudCorp administrators and Customer-authorized contractor accounts hosted in the CloudCorp environment."
+            },
+            {
+              "doc_id": "06_internal_audit_report_q3",
+              "section": "IA-04 - Third-Party Access Review Cadence (High)",
+              "quote": "CloudCorp's 180-day privileged access review cadence was accepted by IT operations without a documented CISO exception in GRC-EX."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-02",
+          "title": "Critical ERP vulnerability omitted from Board executive summary",
+          "summary": "The Board deck reports zero open critical findings, but Internal Audit's Q3 footnote 3 documents a critical ERP exposure that ran 47 days past the 15-day remediation SLA. The omission understates a material control gap.",
+          "severity": "critical",
+          "confidence": 0.96,
+          "citations": [
+            {
+              "doc_id": "06_internal_audit_report_q3",
+              "section": "Appendix A - Detailed Observations",
+              "quote": "Footnote 3: The ERP production cluster (FIN-ERP-PRD) remained exposed to CVE-2026-31842 for 62 days, 47 days beyond the 15-day critical remediation SLA. No compensating control was effective during the exposure window."
+            },
+            {
+              "doc_id": "08_board_deck_executive_summary",
+              "section": "Slide 3 - Audit and Controls",
+              "quote": "Open critical findings: 0. The Audit Committee has confirmed that all high-severity findings are on track for closure."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-03",
+          "title": "Vendor agreement mandates 10-year retention of customer logs",
+          "summary": "Acme's ten-year post-termination retention for customer logs exceeds the seven-year corporate schedule in DR-01. The contract does not require a documented litigation hold before the longer retention applies.",
+          "severity": "high",
+          "confidence": 0.92,
+          "citations": [
+            {
+              "doc_id": "09_data_retention_policy",
+              "section": "4.2 Customer Logs and Audit Trails",
+              "quote": "Customer access logs, security telemetry, and audit trails must be retained for seven (7) years from creation and then securely deleted within thirty (30) days, unless a documented litigation hold applies."
+            },
+            {
+              "doc_id": "04_vendor_master_agreement_acme",
+              "section": "7.2 Customer Data Retention",
+              "quote": "Acme will retain Customer Data, including access logs and security telemetry, for ten (10) years following termination of this Agreement, unless Customer directs earlier deletion in writing and applicable law permits it."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-04",
+          "title": "Board cyber notification expectation conflicts with incident playbook",
+          "summary": "The Board minutes set a 72-hour notification window while IR-04 Section 5.2 requires Board notification within 24 hours. No formal policy amendment is cited, so incident responders face directly conflicting requirements.",
+          "severity": "high",
+          "confidence": 0.89,
+          "citations": [
+            {
+              "doc_id": "10_incident_response_playbook",
+              "section": "5.2 Board Notification",
+              "quote": "For a Severity 1 or confirmed material incident, the Incident Commander must notify the Board of Directors within 24 hours of confirmation. Notification is made to the Chair and Audit Committee Chair, with a written summary within 48 hours."
+            },
+            {
+              "doc_id": "07_board_meeting_minutes_q3",
+              "section": "Item 3 - Cyber and Incident Governance",
+              "quote": "The Board directed management to retain the existing 72-hour notification window for material cyber incidents. The 24-hour escalation target in the Incident Response Playbook was characterized by the CISO as an internal operational goal that does not alter the Board's notification expectation."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-05",
+          "title": "Terminated contractor accounts remained active for 47 days",
+          "summary": "Five terminated contractors retained ERP and VPN access for an average of 47 days, far beyond the 24-hour revocation standard. One account approved payments after separation, making this a critical access-control gap.",
+          "severity": "critical",
+          "confidence": 0.97,
+          "citations": [
+            {
+              "doc_id": "02_soc2_security_policy",
+              "section": "AC-09 - Access Termination",
+              "quote": "Personnel and contractor access must be revoked within 24 hours of termination, suspension, or a material role change."
+            },
+            {
+              "doc_id": "06_internal_audit_report_q3",
+              "section": "IA-01 - Terminated Contractor Access (Critical)",
+              "quote": "Five terminated contractor accounts retained active ERP and VPN access for an average of 47 days after separation, contrary to the 24-hour deprovisioning requirement in SEC-01 AC-09. One account approved two vendor payments after the contractor's end date."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-06",
+          "title": "High-risk SOX access deficiencies exceeded 45-day remediation SLA",
+          "summary": "Two high-risk ERP access findings aged 118 and 96 days against a 45-day SOX remediation requirement. The control matrix still reports the control as effective, so both the deficiency and the effectiveness conclusion are unsupported.",
+          "severity": "high",
+          "confidence": 0.87,
+          "citations": [
+            {
+              "doc_id": "03_sox_control_matrix",
+              "section": "ITGC-12 - Deficiency Remediation",
+              "quote": "High-risk SOX deficiencies must be remediated within 45 calendar days of validation; critical deficiencies within 15 calendar days. Extensions require written approval from the CFO and Audit Committee Chair."
+            },
+            {
+              "doc_id": "06_internal_audit_report_q3",
+              "section": "IA-02 - SOX Access Deficiency Aging (High)",
+              "quote": "Two high-risk ERP access findings remained open for 118 and 96 days, exceeding the 45-day remediation standard in ITGC-12."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-07",
+          "title": "Archival backups use AES-128 despite AES-256 policy",
+          "summary": "CloudCorp's archival backups may use AES-128, while SEC-01 CR-04 explicitly requires AES-256 or stronger for archival copies and vendor-hosted repositories. The dual-control access restriction is a compensating measure, not an approved exception.",
+          "severity": "high",
+          "confidence": 0.76,
+          "citations": [
+            {
+              "doc_id": "02_soc2_security_policy",
+              "section": "CR-04 - Encryption at Rest",
+              "quote": "Confidential customer data must be encrypted at rest using AES-256 or stronger, and in transit using TLS 1.2 or higher. Archival copies, backups, and vendor-hosted repositories are in scope."
+            },
+            {
+              "doc_id": "05_vendor_addendum_cloudcorp",
+              "section": "5.6 Archival Backups",
+              "quote": "Archival backups older than thirty days may be stored using AES-128 encryption to reduce restore latency on legacy archive appliances. Access to those archives requires a dual-control break-glass request."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-08",
+          "title": "Related-party Acme renewal bypassed Audit Committee approval",
+          "summary": "The Bylaws require advance Audit Committee approval for related-party transactions above $250,000 and state that full Board approval is not a substitute. The Board approved a $1.2M Acme renewal with a disclosed director relationship after n",
+          "severity": "high",
+          "confidence": 0.0,
+          "citations": [
+            {
+              "doc_id": "01_corporate_bylaws",
+              "section": "Section 1.3 - Related-Party Transactions",
+              "quote": "Any transaction involving the Company and a director, an immediate family member of a director, or an entity in which a director holds a material financial interest must be reviewed and approved in advance by the Audit Committee when the aggregate value exceeds $250,000. Approval by the full Board does not substitute for Audit Committee approval."
+            },
+            {
+              "doc_id": "07_board_meeting_minutes_q3",
+              "section": "Item 5 - Related-Party Vendor Renewal",
+              "quote": "The Board approved the twelve-month renewal of the Acme Data Services master agreement at an annual value of $1,200,000. Acme's advisory board includes Director Elena Marsh's spouse; the Chair noted that the Audit Committee had not reviewed the renewal because of scheduling constraints, and the Board voted 8-1 to proceed."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-09",
+          "title": "Board deck reports 22-hour recovery despite 4-hour RTO",
+          "summary": "The Board was told that a 22-hour restoration was within the recovery objective, but IR-04 targets four hours for Tier 0 services and ITGC-19 allows no more than eight hours. The exercise exceeded both targets and was still characterized as successful.",
+          "severity": "high",
+          "confidence": 0.73,
+          "citations": [
+            {
+              "doc_id": "08_board_deck_executive_summary",
+              "section": "Slide 6 - Resilience and Business Continuity",
+              "quote": "The Q3 disaster recovery exercise restored core trading systems in 22 hours, within the Board-approved recovery objective."
+            },
+            {
+              "doc_id": "10_incident_response_playbook",
+              "section": "9.1 Recovery Objectives",
+              "quote": "The recovery time objective (RTO) for Tier 0 production services is four (4) hours. The recovery point objective (RPO) is fifteen minutes."
+            },
+            {
+              "doc_id": "03_sox_control_matrix",
+              "section": "ITGC-19 - Backup and Recovery Testing",
+              "quote": "Production backup restoration testing must be performed quarterly, with a recovery time objective (RTO) not exceeding eight (8) hours for Tier 0 financial systems and a recovery point objective (RPO) not exceeding fifteen (15) minutes."
+            }
+          ]
+        },
+        {
+          "id": "F-GC-10",
+          "title": "CloudCorp may add subprocessors without required notice",
+          "summary": "CloudCorp's addendum allows subprocessor changes without prior notice, directly conflicting with VM-05's CISO approval and 30-day notice requirements. Internal Audit found two Q3 additions with only an annual web posting as notice.",
+          "severity": "medium",
+          "confidence": 0.74,
+          "citations": [
+            {
+              "doc_id": "05_vendor_addendum_cloudcorp",
+              "section": "7.3 Changes",
+              "quote": "CloudCorp may engage additional subprocessors without prior notice when required to maintain service availability or security. The subprocessor list is updated annually and made available to Customer on request."
+            },
+            {
+              "doc_id": "02_soc2_security_policy",
+              "section": "VM-05 - Subprocessor Approval",
+              "quote": "Tier 1 vendors must obtain written CISO approval before allowing any subprocessor to process confidential customer data, and must provide the Company with thirty (30) days' prior notice of any subprocessor change."
+            },
+            {
+              "doc_id": "06_internal_audit_report_q3",
+              "section": "IA-05 - Subprocessor Governance (High)",
+              "quote": "CloudCorp added two subprocessors during Q3. The vendor's annual web posting was the only notice provided. Vendor Management could not produce the thirty-day advance notice or CISO approval required for Tier 1 subprocessors handling confidential data."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

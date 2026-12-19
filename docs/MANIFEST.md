@@ -42,10 +42,12 @@ gate:
   impact_at_least: null         # e.g. 100000 to gate high-impact findings
   impact_field: impact_usd     # where the impact lives in finding.metadata
   require_citations: true
+  grounding_policy: any        # any | per_role
 
 evals:
   golden: evals/golden.json
   metrics: [recall, precision, citation_grounding, f1]
+  sources: [model]             # empty = score model and rule findings together
 
 exports:
   formats: [markdown, json]

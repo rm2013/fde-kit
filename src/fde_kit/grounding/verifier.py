@@ -8,9 +8,34 @@ text and the HITL gate decides what to do with it.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from fde_kit.grounding.normalize import normalize
-from fde_kit.kernel.models import Finding, GroundingIssue, GroundingReport
+from fde_kit.kernel.models import Citation, Finding, GroundingIssue, GroundingReport
+
+
+@dataclass(frozen=True)
+class CitationCheck:
+    doc_id: str
+    ok: bool
+    reason: str = ""
+
+
+def normalized_units(units: Mapping[str, str]) -> dict[str, str]:
+    return {unit_id: normalize(text) for unit_id, text in units.items()}
+
+
+def check_citation(citation: Citation, units: Mapping[str, str]) -> CitationCheck:
+    """Check one citation against already-normalized units."""
+    source = units.get(citation.doc_id)
+    if source is None:
+        return CitationCheck(citation.doc_id, False, "document id not in context")
+    quote = normalize(citation.quote)
+    if not quote:
+        return CitationCheck(citation.doc_id, False, "empty quote")
+    if quote in source:
+        return CitationCheck(citation.doc_id, True)
+    return CitationCheck(citation.doc_id, False, "quote not found in document")
 
 
 class CitationVerifier:
@@ -20,7 +45,7 @@ class CitationVerifier:
     def verify(
         self, findings: Sequence[Finding], units: Mapping[str, str]
     ) -> GroundingReport:
-        normalized_units = {unit_id: normalize(text) for unit_id, text in units.items()}
+        normalized = normalized_units(units)
         citations = 0
         valid = 0
         no_citation = 0
@@ -32,33 +57,15 @@ class CitationVerifier:
                 continue
             for citation in finding.citations:
                 citations += 1
-                source = normalized_units.get(citation.doc_id)
-                if source is None:
-                    issues.append(
-                        GroundingIssue(
-                            finding_id=finding.id,
-                            doc_id=citation.doc_id,
-                            reason="document id not in context",
-                        )
-                    )
-                    continue
-                quote = normalize(citation.quote)
-                if not quote:
-                    issues.append(
-                        GroundingIssue(
-                            finding_id=finding.id,
-                            doc_id=citation.doc_id,
-                            reason="empty quote",
-                        )
-                    )
-                elif quote in source:
+                check = check_citation(citation, normalized)
+                if check.ok:
                     valid += 1
                 else:
                     issues.append(
                         GroundingIssue(
                             finding_id=finding.id,
-                            doc_id=citation.doc_id,
-                            reason="quote not found in document",
+                            doc_id=check.doc_id,
+                            reason=check.reason,
                         )
                     )
 

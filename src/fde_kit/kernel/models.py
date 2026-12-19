@@ -78,6 +78,18 @@ class Document(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class CitationRole(StrEnum):
+    """What a citation is doing for its finding.
+
+    Only SUPPORTING and CONTRADICTING are load-bearing; CONTEXT is background
+    and never causes a downgrade on its own.
+    """
+
+    SUPPORTING = "supporting"
+    CONTRADICTING = "contradicting"
+    CONTEXT = "context"
+
+
 class Citation(BaseModel):
     """A verbatim quote attributed to one document.
 
@@ -88,6 +100,7 @@ class Citation(BaseModel):
     doc_id: str
     quote: str
     section: str | None = None
+    role: CitationRole = CitationRole.SUPPORTING
 
 
 class Finding(BaseModel):

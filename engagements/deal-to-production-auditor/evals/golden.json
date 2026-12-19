@@ -1,0 +1,95 @@
+{
+  "case_id": "deal-to-production-auditor-v1",
+  "issues": [
+    {
+      "id": "G-GD-01",
+      "title_keywords": [
+        "failover"
+      ],
+      "required_docs": [
+        "12_new_expansion_rfp_2026"
+      ]
+    },
+    {
+      "id": "G-GD-02",
+      "title_keywords": [
+        "contradicts"
+      ],
+      "required_docs": [
+        "03_email_addendum_2024_rate_cap"
+      ]
+    },
+    {
+      "id": "G-GD-03",
+      "title_keywords": [
+        "infeasible"
+      ],
+      "required_docs": [
+        "12_new_expansion_rfp_2026"
+      ]
+    },
+    {
+      "id": "G-GD-04",
+      "title_keywords": [
+        "breach"
+      ],
+      "required_docs": [
+        "12_new_expansion_rfp_2026"
+      ]
+    },
+    {
+      "id": "G-GD-05",
+      "title_keywords": [
+        "commitment"
+      ],
+      "required_docs": [
+        "12_new_expansion_rfp_2026"
+      ]
+    },
+    {
+      "id": "G-GD-06",
+      "title_keywords": [
+        "superseded"
+      ],
+      "required_docs": [
+        "05_sow_02_data_migration"
+      ]
+    },
+    {
+      "id": "G-GD-07",
+      "title_keywords": [
+        "automatic"
+      ],
+      "required_docs": [
+        "06_change_order_03_security"
+      ]
+    },
+    {
+      "id": "G-GD-08",
+      "title_keywords": [
+        "availability"
+      ],
+      "required_docs": [
+        "07_qbr_deck_q2_2026"
+      ]
+    },
+    {
+      "id": "G-GD-09",
+      "title_keywords": [
+        "goodwill"
+      ],
+      "required_docs": [
+        "08_sla_breach_incident_log"
+      ]
+    },
+    {
+      "id": "G-GD-10",
+      "title_keywords": [
+        "rollover"
+      ],
+      "required_docs": [
+        "07_qbr_deck_q2_2026"
+      ]
+    }
+  ]
+}
