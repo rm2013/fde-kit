@@ -20,6 +20,7 @@ def savant_client(
     model: str | None = None,
     base_url: str | None = None,
     api_key: str | None = None,
+    temperature: float | None = None,
     timeout: float = 900.0,
     max_retries: int = 2,
 ) -> OpenAICompatibleClient:
@@ -41,6 +42,9 @@ def savant_client(
         base_url=resolved_base_url,
         api_key=resolved_key,
         pricing=pricing,
+        # Savant serves temperature=1; send it explicitly rather than relying
+        # on the provider's default.
+        temperature=1.0 if temperature is None else temperature,
         timeout=timeout,
         max_retries=max_retries,
     )

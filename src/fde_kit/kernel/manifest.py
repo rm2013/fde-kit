@@ -38,7 +38,8 @@ class ModelSpec(BaseModel):
     api_key_env: str = "SUBQ_API_KEY"
     fixture: Path | None = None
     pricing: PricingSpec = Field(default_factory=PricingSpec)
-    max_tokens: int = 16000
+    max_tokens: int = 32000
+    temperature: float | None = None
     timeout_seconds: float = 900.0
     max_retries: int = 2
 

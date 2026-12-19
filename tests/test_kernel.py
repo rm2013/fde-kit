@@ -95,3 +95,8 @@ def test_manifest_pricing_defaults_to_unpriced() -> None:
     assert spec.pricing.cached_input_per_million == Decimal("0")
     assert spec.pricing.output_per_million == Decimal("0")
     assert Pricing().configured is False
+
+
+def test_manifest_temperature_is_optional() -> None:
+    assert ModelSpec().temperature is None
+    assert ModelSpec(temperature=0.2).temperature == 0.2

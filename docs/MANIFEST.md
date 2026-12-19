@@ -28,7 +28,8 @@ model:
     input_per_million: "0.40"
     cached_input_per_million: "0.04"
     output_per_million: "1.20"
-  max_tokens: 16000
+  max_tokens: 32000
+  temperature: null            # null = provider default; Savant serves 1.0
   timeout_seconds: 900
   max_retries: 2
 

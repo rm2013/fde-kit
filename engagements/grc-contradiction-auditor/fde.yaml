@@ -18,7 +18,13 @@ corpus:
     07_board_meeting_minutes_q3.md: restricted
     08_board_deck_executive_summary.md: restricted
 model:
-  provider: offline
+  provider: savant
+  max_tokens: 3500000
+  temperature: 1.0
+  pricing:
+    input_per_million: "0.10"
+    cached_input_per_million: "0.01"
+    output_per_million: "0.40"
   fixture: fixtures/offline_audit.json
 prompt:
   template: prompts/audit.md

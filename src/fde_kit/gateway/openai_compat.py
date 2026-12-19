@@ -27,6 +27,7 @@ class OpenAICompatibleClient:
         pricing: Pricing,
         base_url: str | None = None,
         api_key: str | None = None,
+        temperature: float | None = None,
         timeout: float = 900.0,
         max_retries: int = 2,
     ) -> None:
@@ -34,6 +35,7 @@ class OpenAICompatibleClient:
 
         self.model = model
         self.pricing = pricing
+        self.temperature = temperature
         self._client = OpenAI(
             base_url=base_url,
             api_key=api_key or "not-needed",
@@ -45,12 +47,15 @@ class OpenAICompatibleClient:
         self, messages: Sequence[dict[str, str]], *, max_tokens: int = 16000
     ) -> Completion:
         started = time.perf_counter()
-        response = self._client.chat.completions.create(
-            model=self.model,
+        kwargs: dict[str, Any] = {
+            "model": self.model,
             # Our protocol keeps messages as plain dicts to stay provider-agnostic.
-            messages=list(messages),  # type: ignore[arg-type]
-            max_tokens=max_tokens,
-        )
+            "messages": list(messages),
+            "max_tokens": max_tokens,
+        }
+        if self.temperature is not None:
+            kwargs["temperature"] = self.temperature
+        response = self._client.chat.completions.create(**kwargs)
         latency_ms = (time.perf_counter() - started) * 1000
 
         choice = response.choices[0]

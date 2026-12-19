@@ -256,6 +256,7 @@ def _build_client(manifest: Manifest) -> ModelClient:
             base_url=spec.base_url,
             api_key=os.getenv(spec.api_key_env) or None,
             pricing=pricing,
+            temperature=spec.temperature,
             timeout=spec.timeout_seconds,
             max_retries=spec.max_retries,
         )
@@ -265,6 +266,7 @@ def _build_client(manifest: Manifest) -> ModelClient:
             base_url=spec.base_url,
             api_key=os.getenv(spec.api_key_env) or None,
             pricing=pricing,
+            temperature=spec.temperature,
             timeout=spec.timeout_seconds,
             max_retries=spec.max_retries,
         )
