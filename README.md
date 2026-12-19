@@ -71,6 +71,49 @@ vertical -> domain; otherwise engagement.*
 plus `ciso-ai-readiness-vault`, `deal-to-production-auditor` and
 `grc-contradiction-auditor`, migrated from the practice repos.
 
+## Architecture
+
+```
+                        fde.yaml (engagement manifest)
+                        │
+                        ▼
+                        ┌──────────────┐
+                        │  build_app() │
+                        └──────┬───────┘
+                               ▼
+                          Application
+ ────────────────────────────────────────────────────────────────
+  corpus ──► RBAC ──► packet ──► model ──► contract ──┐
+                                                     ├──► findings
+  rules ──────────────────────────────────────────────┘
+                                                     │
+                                                     ▼
+                                                     grounding
+                                                     │
+                                                     ▼
+                                                     HITL gate
+                                                     │
+                                                     ▼
+                                                     RunRecord
+                                                     │          │
+                                                     ▼          ▼
+                                                     scorecard  export
+```
+
+Dependencies point one way - `engagement` imports `domain` imports `core`:
+
+```
+engagement  ──►  domain  ──►  core
+(manifest,       (FHIR,       (kernel +
+ corpus,          GRC,         bricks)
+ prompt,          margin,
+ golden set)      ops)
+```
+
+Every arrow is a protocol boundary: `CorpusSource`, `PacketBuilder`,
+`ModelClient`, `OutputContract`, `Rule`, `Grounder`, `Gate`, `Exporter`.
+Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ## An app is a manifest
 
 ```yaml
