@@ -25,7 +25,7 @@ custom: its corpus, prompt, rules, thresholds, roles, golden set and labels.
 
 ```bash
 make install          # python3 -m venv .venv && pip install -e ".[dev]"
-make test             # 80 tests, no API key, no network
+make test             # 86 tests, no API key, no network
 make demo             # run engagements/example-audit and print the report
 make score            # golden-set scorecard for the same run
 make console          # serve the HITL console (needs: pip install -e ".[console]")
@@ -34,6 +34,13 @@ make templates        # list the packaged FDE delivery templates
 
 Everything runs offline by default. To use the real long-context endpoint, set
 `SUBQ_API_KEY` and switch `model.provider` to `savant` in the manifest.
+
+The console serves the run history, findings with evidence, the review lane and
+the scorecard at http://127.0.0.1:8080 (`fde console <engagement>`). It is
+loopback-only unless `CONSOLE_API_TOKEN` is set; remote clients then send the
+token as `X-API-Token`, `Authorization: Bearer`, or `?token=` once for the UI.
+`fde adoption --runs runs` prints the adoption report from saved runs and
+review verdicts.
 
 ## Layout
 
@@ -150,8 +157,10 @@ settings module, no copy of the pipeline.
 | Evals: golden set matcher, recall/precision/grounding/F1, scorecard | done |
 | Synth: retention corpus, scaled filler corpus | done |
 | Delivery: Markdown/JSON exporters, 4 FDE templates | done |
-| Console: FastAPI shell, static HITL UI, JSON run + review persistence | done |
-| Telemetry, auth, model routing, MCP tools | next |
+| Console: FastAPI + static HITL UI, trace view, workflow tabs, token auth | done |
+| Persistence: JSON run store and review queue (atomic, locked, quarantined) | done |
+| Adoption report from runs and review state | done |
+| Model routing, MCP tools, multi-user reviewer identity | next |
 
 ## Documentation
 

@@ -1,7 +1,18 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { run: null };
+const state = { run: null, workflow: "engagement", token: readToken() };
+
+function readToken() {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get("token");
+  if (token) {
+    sessionStorage.setItem("console_token", token);
+    url.searchParams.delete("token");
+    window.history.replaceState({}, "", url);
+  }
+  return sessionStorage.getItem("console_token");
+}
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -30,13 +41,16 @@ function banner(message) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const headers = { "Content-Type": "application/json" };
+  if (state.token) headers["X-API-Token"] = state.token;
+  const response = await fetch(path, { headers, ...options });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || `${response.status} ${response.statusText}`);
+    let detail = body.detail || `${response.status} ${response.statusText}`;
+    if (response.status === 401 || response.status === 403) {
+      detail += " - open the console with ?token=<CONSOLE_API_TOKEN> for remote access";
+    }
+    throw new Error(detail);
   }
   return response.json();
 }
@@ -54,6 +68,28 @@ function guard(action) {
 
 function badge(text, kind) {
   return el("span", { class: `badge ${kind || ""}`, text });
+}
+
+function renderWorkflows(names) {
+  const nav = $("workflows");
+  nav.replaceChildren();
+  if (!names.includes(state.workflow)) state.workflow = names[0] || "engagement";
+  for (const name of names) {
+    nav.append(
+      el(
+        "button",
+        {
+          class: `tab ${name === state.workflow ? "selected" : ""}`,
+          onclick: () => {
+            state.workflow = name;
+            renderWorkflows(names);
+          },
+        },
+        name,
+      ),
+    );
+  }
+  $("run").textContent = `Run ${state.workflow}`;
 }
 
 function renderRuns(runs) {
@@ -74,7 +110,7 @@ function renderRuns(runs) {
             class: `run ${state.run && state.run.run_id === run.run_id ? "selected" : ""}`,
             onclick: guard(() => loadRun(run.run_id)),
           },
-          el("span", { class: "run-id", text: run.run_id }),
+          el("span", { class: "run-id", text: `${run.run_id} · ${run.workflow}` }),
           el("span", { class: "muted", text: new Date(run.created_at).toLocaleString() }),
           el(
             "span",
@@ -87,6 +123,23 @@ function renderRuns(runs) {
       ),
     );
   }
+}
+
+function renderAdoption(report) {
+  const rows = [
+    ["Runs", report.runs],
+    ["Findings", report.findings],
+    ["Review required", report.review_required],
+    ["Pending", report.review_pending],
+    ["Cost (USD)", Number(report.cost_usd).toFixed(4)],
+    ["Workflows", Object.entries(report.workflows).map(([k, v]) => `${k}: ${v}`).join(", ") || "n/a"],
+    ["Verdicts", Object.entries(report.verdicts).map(([k, v]) => `${k}: ${v}`).join(", ") || "n/a"],
+  ];
+  $("adoption").replaceChildren(
+    ...rows.map(([name, value]) =>
+      el("div", { class: "adoption-row" }, el("span", { text: name }), el("span", { text: value })),
+    ),
+  );
 }
 
 function findingCard(finding, gate) {
@@ -122,9 +175,30 @@ function findingCard(finding, gate) {
   );
 }
 
+function renderTrace(record) {
+  const trace = record.trace || [];
+  const node = $("trace");
+  node.hidden = trace.length === 0;
+  if (!trace.length) return;
+  const total = trace.reduce((sum, event) => sum + event.duration_ms, 0);
+  $("trace-summary").textContent = `Trace - ${trace.length} steps, ${total.toFixed(1)} ms`;
+  $("trace-events").replaceChildren(
+    ...trace.map((event) =>
+      el(
+        "li",
+        {},
+        el("span", { class: "mono", text: event.step }),
+        el("span", { class: "muted", text: `${event.duration_ms} ms` }),
+        el("span", { text: event.detail }),
+      ),
+    ),
+  );
+}
+
 function renderRun(record) {
-  $("run-id").textContent = record.run_id;
+  $("run-id").textContent = `${record.run_id} · ${record.metadata.workflow || "engagement"}`;
   $("score").disabled = false;
+  renderTrace(record);
   const container = $("findings");
   container.replaceChildren();
   if (!record.findings.length) {
@@ -171,7 +245,7 @@ function renderReviews(items) {
       guard(async () => {
         const reviewer = $("reviewer").value.trim();
         if (!reviewer) throw new Error("a reviewer is required");
-        await api(`/api/reviews/${encodeURIComponent(item.finding.id)}`, {
+        await api(`/api/workflows/${encodeURIComponent(state.workflow)}/reviews/${encodeURIComponent(item.finding.id)}`, {
           method: "POST",
           body: JSON.stringify({ verdict, reviewer, note: note.value }),
         });
@@ -212,9 +286,13 @@ const loadRun = guard(async (runId) => {
 const runAudit = guard(async () => {
   $("run").disabled = true;
   try {
-    await api("/api/runs", { method: "POST", body: JSON.stringify({}) });
+    await api(`/api/workflows/${encodeURIComponent(state.workflow)}/runs`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
     await refreshRuns();
     await refreshReviews();
+    await refreshAdoption();
   } finally {
     $("run").disabled = false;
   }
@@ -226,25 +304,26 @@ const showScore = guard(async () => {
 });
 
 async function refreshRuns() {
-  const runs = await api("/api/runs");
-  renderRuns(runs);
-  if (state.run) {
-    const current = runs.find((run) => run.run_id === state.run.run_id);
-    if (current) renderRun(state.run);
-  }
+  renderRuns(await api("/api/runs"));
 }
 
 async function refreshReviews() {
   renderReviews(await api("/api/reviews"));
 }
 
+async function refreshAdoption() {
+  renderAdoption(await api("/api/adoption"));
+}
+
 async function boot() {
   const health = await api("/api/health");
   $("engagement").textContent = health.engagement;
+  renderWorkflows(health.workflows);
   $("run").addEventListener("click", runAudit);
   $("score").addEventListener("click", showScore);
   await refreshRuns();
   await refreshReviews();
+  await refreshAdoption();
 }
 
 guard(boot)();

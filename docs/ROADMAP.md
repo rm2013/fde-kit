@@ -40,18 +40,21 @@ From `enterprise-fde-workflows` (`hitl_console/workflows.py`) plus
 Done:
 
 - `hitl/console.py`: adapter registry (`seed_cases`, `run`, `resolve`); adding a
-  workflow is one adapter, no server or UI change.
+  workflow is one adapter, no server or UI change. Ships the engagement workflow
+  and the RAG-baseline A/B workflow.
 - `hitl/store.py`: JSON persistence for runs and the review queue - atomic
   writes, POSIX advisory lock, corrupt-file quarantine.
-- `console/`: FastAPI shell plus a no-build static UI (runs, findings, evidence,
-  review lane with approve/reject/needs-info, scorecard endpoint).
+- `console/`: FastAPI shell plus a no-build static UI - runs, findings, evidence,
+  review lane (approve/reject/needs info), scorecard, trace view, workflow tabs.
+- Console auth: loopback-only by default, token (`CONSOLE_API_TOKEN`) for remote.
+- `delivery/adoption.py` and `fde adoption`: runs, workflows, verdicts, cost.
 - `fde console <engagement>` and a `make console` target.
 
 Remaining:
 
-- Trace viewer and multi-workflow tabs.
-- Auth for anything beyond loopback.
-- Adoption telemetry readout.
+- Reviewer identity from auth (the queue currently takes a free-text reviewer).
+- Multi-run review keys (the queue is keyed by finding id across runs).
+- Trace detail per finding, not just per pipeline step.
 
 ## v0.4 - evals and ablation depth
 

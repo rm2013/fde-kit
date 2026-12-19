@@ -52,9 +52,43 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 20px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.tab.selected {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+
+.section-gap {
+  margin-top: 16px;
 }
 
 .brand {
@@ -319,4 +353,51 @@ input {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.adoption {
+  display: grid;
+  gap: 3px;
+}
+
+.adoption-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adoption-row span:last-child {
+  color: var(--ink);
+  text-align: right;
+}
+
+.trace {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fbfcfe;
+}
+
+.trace summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.trace ol {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.trace li {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trace li .mono {
+  min-width: 80px;
+  font-weight: 600;
 }

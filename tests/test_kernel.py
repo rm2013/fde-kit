@@ -10,6 +10,7 @@ from fde_kit.kernel.models import AccessLevel, Finding, GateDecision, Usage
 from fde_kit.kernel.plugins import instantiate, load_ref
 from fde_kit.kernel.registry import Registry
 from fde_kit.kernel.tokens import estimate_messages, estimate_tokens
+from fde_kit.kernel.trace import TraceRecorder
 
 
 def test_registry_roundtrip() -> None:
@@ -100,3 +101,15 @@ def test_manifest_pricing_defaults_to_unpriced() -> None:
 def test_manifest_temperature_is_optional() -> None:
     assert ModelSpec().temperature is None
     assert ModelSpec(temperature=0.2).temperature == 0.2
+
+
+def test_trace_recorder_times_each_step() -> None:
+    recorder = TraceRecorder()
+    recorder.mark("corpus", "3 documents")
+    recorder.mark("model")
+    assert [event.step for event in recorder.events] == ["corpus", "model"]
+    assert recorder.events[0].detail == "3 documents"
+    assert all(event.duration_ms >= 0 for event in recorder.events)
+    assert recorder.total_ms == pytest.approx(
+        sum(event.duration_ms for event in recorder.events)
+    )

@@ -184,6 +184,15 @@ class GroundingIssue(BaseModel):
     reason: str
 
 
+class TraceEvent(BaseModel):
+    """One timed step of a run, rendered by the console's trace view."""
+
+    step: str
+    duration_ms: float = 0.0
+    detail: str = ""
+    at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class GroundingReport(BaseModel):
     """Aggregate result of checking every citation against the packet units."""
 
@@ -222,6 +231,7 @@ class RunRecord(BaseModel):
     grounding: GroundingReport = Field(default_factory=GroundingReport)
     usage: Usage = Field(default_factory=Usage)
     rule_errors: list[str] = Field(default_factory=list)
+    trace: list[TraceEvent] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     def review_required(self) -> list[Finding]:

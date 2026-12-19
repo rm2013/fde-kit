@@ -61,8 +61,11 @@ Status: **done** = shipped in v0.1 with tests; **next** = designed, not built.
 | Review queue state machine + audit log | `hitl/queue.py` | done | HITL lanes in the consoles |
 | Review queue + run persistence (atomic JSON, locks, quarantine) | `hitl/store.py` | done | JSON stores in `supplychain-contextmax` |
 | Workbench adapter registry (`seed_cases`, `run`, `resolve`) | `hitl/console.py` | done | `hitl_console/workflows.py` |
+| RAG-baseline workflow adapter (A/B in the console) | `hitl/console.py` | done | A/B harnesses in the audit apps |
 | Web console (FastAPI + static UI: runs, findings, evidence, review lane, scorecard) | `console/` | done | React consoles + static dashboards |
-| Trace viewer and multi-workflow tabs | `console/` | next | `TraceViewer.tsx` |
+| Trace view (timed pipeline steps in every run record) | `kernel/trace.py`, `console/` | done | `TraceViewer.tsx` |
+| Multi-workflow tabs | `console/` | done | workflow switcher in the enterprise console |
+| Console auth: loopback default, token for remote | `console/server.py` | done | `src/security.py` in `supplychain-contextmax` |
 
 ## Evals
 
@@ -81,8 +84,8 @@ Status: **done** = shipped in v0.1 with tests; **next** = designed, not built.
 | Markdown run report | `delivery/exports.py` | done | remediation playbooks, blueprints |
 | JSON run artifact | `delivery/exports.py` | done | handoff bundles |
 | FDE kit templates (discovery, inventory, 30/60/90, field notes) | `delivery/kit.py` | done | `healthcare-subq-app/fde/` |
-| Web console (findings, evidence, HITL, scorecard, trace) | `console/` | done (trace next) | React consoles + static dashboards |
-| Telemetry / adoption report | `delivery/adoption.py` | next | `tools/adoption_report.py` |
+| Web console (findings, evidence, HITL, scorecard, trace) | `console/` | done | React consoles + static dashboards |
+| Adoption report (runs, workflows, verdicts, cost) | `delivery/adoption.py` | done | `tools/adoption_report.py` |
 
 ## Synth
 

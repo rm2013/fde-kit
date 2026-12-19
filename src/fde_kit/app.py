@@ -48,6 +48,7 @@ from fde_kit.kernel.models import (
     RunRecord,
 )
 from fde_kit.kernel.plugins import instantiate
+from fde_kit.kernel.trace import TraceRecorder
 from fde_kit.rules.engine import RuleEngine
 
 
@@ -79,25 +80,43 @@ class Application:
         max_access: AccessLevel | None = None,
         order: str | None = None,
     ) -> RunResult:
+        trace = TraceRecorder()
         documents = self.corpus.load()
+        trace.mark("corpus", f"{len(documents)} document(s)")
         if max_access is not None:
             documents = filter_by_access(documents, max_access)
         if not documents:
             raise ValueError(f"no documents are visible at access level {max_access}")
+        if max_access is not None:
+            trace.mark("rbac", f"{len(documents)} visible at {max_access.value}")
 
         resolved_order = order or self.manifest.packet.order
         resolved_request = request or self.manifest.request
         context = self.packet_builder.build(
             documents, resolved_request, order=resolved_order
         )
+        trace.mark(
+            "packet",
+            f"{context.tokens} tokens, prefix {context.stable_prefix_tokens}, "
+            f"order {resolved_order}",
+        )
         completion = self.client.complete(
             context.messages, max_tokens=self.manifest.model.max_tokens
         )
+        trace.mark(
+            "model",
+            f"{completion.usage.total_tokens} tokens, {completion.usage.latency_ms} ms",
+        )
 
         model_findings = self.contract.parse(completion.text)
+        trace.mark("contract", f"{len(model_findings)} finding(s)")
         rule_run = self.rules.run(documents, model_findings)
+        trace.mark(
+            "rules", f"{len(rule_run.findings)} finding(s), {len(rule_run.errors)} error(s)"
+        )
         findings = [*model_findings, *rule_run.findings]
         grounding = self.grounder.verify(findings, context.units)
+        trace.mark("grounding", f"{grounding.valid}/{grounding.citations} citation(s) valid")
 
         gate_grounding = grounding
         policy_assessment: PolicyAssessment | None = None
@@ -125,6 +144,9 @@ class Application:
                     detail=", ".join(reason.value for reason in reasons),
                 )
             gates[finding.id] = decision
+        trace.mark(
+            "gate", f"{sum(1 for decision in gates.values() if decision.required)} need review"
+        )
 
         record = RunRecord(
             engagement=self.manifest.name,
@@ -134,6 +156,7 @@ class Application:
             grounding=grounding,
             usage=completion.usage,
             rule_errors=rule_run.errors,
+            trace=trace.events,
             metadata={
                 "domain": self.manifest.domain,
                 "model": self.manifest.model.model or self.manifest.model.provider,
@@ -239,7 +262,7 @@ def _build_packet_builder(manifest: Manifest) -> PacketBuilder:
     )
 
 
-def _build_client(manifest: Manifest) -> ModelClient:
+def build_client(manifest: Manifest) -> ModelClient:
     spec = manifest.model
     pricing = Pricing(
         input_per_million=spec.pricing.input_per_million,
@@ -293,7 +316,7 @@ def build_app(manifest: Manifest | str | Path) -> Application:
         manifest=manifest,
         corpus=_build_corpus(manifest),
         packet_builder=_build_packet_builder(manifest),
-        client=_build_client(manifest),
+        client=build_client(manifest),
         contract=JsonFindingsContract(
             strict=manifest.contract.strict,
             max_findings=manifest.contract.max_findings,

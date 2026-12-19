@@ -12,7 +12,10 @@
         <span class="brand">FDE Kit</span>
         <span id="engagement" class="muted"></span>
       </div>
-      <button id="run" class="primary">Run audit</button>
+      <div class="top-actions">
+        <nav id="workflows" class="tabs"></nav>
+        <button id="run" class="primary">Run</button>
+      </div>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -21,6 +24,8 @@
       <section class="panel">
         <h2>Runs</h2>
         <ul id="runs" class="list"></ul>
+        <h2 class="section-gap">Adoption</h2>
+        <div id="adoption" class="adoption muted small"></div>
       </section>
 
       <section class="panel wide">
@@ -29,6 +34,10 @@
           <button id="score" disabled>Scorecard</button>
         </div>
         <div id="scorecard" class="scorecard" hidden></div>
+        <details id="trace" class="trace" hidden>
+          <summary id="trace-summary"></summary>
+          <ol id="trace-events"></ol>
+        </details>
         <div id="findings" class="findings">
           <p class="muted">Select or create a run.</p>
         </div>

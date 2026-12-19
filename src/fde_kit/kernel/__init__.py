@@ -34,6 +34,7 @@ from fde_kit.kernel.models import (
     Usage,
 )
 from fde_kit.kernel.registry import Registry
+from fde_kit.kernel.trace import TraceRecorder
 
 __all__ = [
     "AccessLevel",
@@ -60,6 +61,7 @@ __all__ = [
     "Rule",
     "RunRecord",
     "Severity",
+    "TraceRecorder",
     "Usage",
     "load_manifest",
 ]

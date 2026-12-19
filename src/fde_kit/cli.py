@@ -9,7 +9,9 @@ from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 
 from fde_kit.app import build_app
+from fde_kit.delivery.adoption import build_adoption_report
 from fde_kit.delivery.kit import render_template, template_names
+from fde_kit.hitl.store import ReviewStore, RunStore
 from fde_kit.kernel.models import AccessLevel
 
 
@@ -77,6 +79,14 @@ def _console(args: argparse.Namespace) -> int:
     return 0
 
 
+def _adoption(args: argparse.Namespace) -> int:
+    records = RunStore(args.runs).list()
+    reviews_path = args.reviews or (args.runs / "reviews.json")
+    queue = ReviewStore(reviews_path).load()
+    print(build_adoption_report(records, queue).to_markdown())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # The CLI is the live entry point: load .env from the working tree without
     # overriding variables already exported in the shell. Library callers and
@@ -123,6 +133,11 @@ def main(argv: list[str] | None = None) -> int:
     console.add_argument("--host", default="127.0.0.1")
     console.add_argument("--port", type=int, default=8080)
     console.set_defaults(handler=_console)
+
+    adoption = sub.add_parser("adoption", help="adoption report from runs and review state")
+    adoption.add_argument("--runs", type=Path, default=Path("runs"), help="run artifact directory")
+    adoption.add_argument("--reviews", type=Path, default=None, help="review queue file")
+    adoption.set_defaults(handler=_adoption)
 
     args = parser.parse_args(argv)
     try:
